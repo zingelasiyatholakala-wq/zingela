@@ -1,4 +1,5 @@
 <!-- LOVABLE:BEGIN -->
+
 > [!IMPORTANT]
 > This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
 > published git history — force pushing, or rebasing/amending/squashing commits
@@ -27,4 +28,12 @@ use the editor.
   `LOVABLE_API_KEY`. When Lovable does not provide one, users can bring their
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
+
 <!-- LOVABLE:END -->
+
+## App architecture
+
+- Keep browser GPS and device APIs inside the tracking hook effects; SSR must never evaluate browser globals.
+- Keep session capabilities in database RPCs: the viewing UUID reads one active session, while the separate device token controls writes and stop; direct table access stays locked to prevent enumeration.
+- Broadcast coordinate-free route-change notifications on per-session topics and fetch through capability-checked RPCs; expiry remains enforced on every read/write.
+- Lazy-load the Leaflet map behind ClientOnly and set the MapLibre worker URL before creating styled layers, so server rendering and Vite worker loading remain safe.
