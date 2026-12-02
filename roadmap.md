@@ -8,5 +8,5 @@
 # Phone registry and shared target
 - [x] Add browser-local consented phone registry with optional IMEI reference
 - [x] Verify ten simultaneous viewers see one target moving and lose access when stopped
-- [ ] Publish and report deployment status
+- [x] Request publishing; deployment scheduled, completion not yet confirmed
 - [x] Clearly mark heart-rate and danger sensing unavailable instead of inventing readings
