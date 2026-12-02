@@ -263,8 +263,10 @@ function Index() {
                 unit="m"
               />
               <Metric icon={<Battery />} label="Battery" value={battery ?? "—"} unit="%" />
-              <Metric icon={<ModeIcon mode={mode} />} label="Travel mode" value={mode} />
+              <Metric icon={<ModeIcon mode={mode} />} label="Estimated mode" value={mode} />
             </div>
+            <p className="text-xs text-muted-foreground">{t.last ? `${t.last.lat.toFixed(6)}, ${t.last.lng.toFixed(6)} · GPS recorded ${new Date(t.last.recorded_at).toLocaleTimeString()}` : "Waiting for the sharing phone’s GPS"}</p>
+            <p className="text-xs text-muted-foreground">Heart rate and danger detection unavailable: this phone cannot reliably measure pulse or assess safety.</p>
             <div className="drawer-actions">
               <div className="privacy-line">
                 <ShieldCheck />
@@ -342,7 +344,7 @@ function Index() {
                   icon={<ModeIcon mode={mode} />}
                   label="Travel mode"
                   value={mode}
-                  note={t.active ? "Auto-detected" : "Awaiting movement"}
+                  note={t.active ? "Estimated from GPS speed" : "Awaiting movement"}
                 />
                 <Metric
                   icon={<Signal />}

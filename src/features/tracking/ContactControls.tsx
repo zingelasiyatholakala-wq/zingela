@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { UserPlus, Send, MapPin, Copy, Check } from "lucide-react";
+import { useEffect, useState } from "react";
+import { UserPlus, Send, MapPin, Copy, Check, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -10,13 +10,28 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { invitationUrl, viewingUrl, acceptanceUrl } from "./invitations";
+import { registerPhone, type RegisteredPhone } from "./registry";
 export function ContactControls() {
   const [open, setOpen] = useState(false),
     [name, setName] = useState(""),
     [contact, setContact] = useState(""),
     [link, setLink] = useState(""),
+    [imei, setImei] = useState(""),
+    [phones, setPhones] = useState<RegisteredPhone[]>([]),
     [error, setError] = useState(""),
     [copied, setCopied] = useState(false);
+  useEffect(() => {
+    try {
+      const saved: unknown = JSON.parse(localStorage.getItem("zingela-registry") || "[]");
+      if (Array.isArray(saved)) setPhones(saved.flatMap((entry: RegisteredPhone) => {
+        try { return [registerPhone(entry.name, entry.contact, entry.imei, entry.link, window.location.origin)]; } catch { return []; }
+      }));
+    } catch { setPhones([]); }
+  }, []);
+  const persist = (next: RegisteredPhone[]) => {
+    localStorage.setItem("zingela-registry", JSON.stringify(next));
+    setPhones(next);
+  };
   return (
     <>
       <Button variant="outline" className="royal-outline" onClick={() => setOpen(true)}>
@@ -24,12 +39,13 @@ export function ContactControls() {
         Track a consenting person
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
+        <DialogContent className="consent-dialog">
           <DialogHeader>
-            <DialogTitle>Connect with a person</DialogTitle>
+            <DialogTitle>Phone registry · consented sharing</DialogTitle>
             <DialogDescription>
               Phone numbers and emails are for invitations, not location lookup. The person opens a
               personal invitation, accepts sharing, allows GPS, and sends you their viewing link.
+              The same link can be opened by five, ten or more viewers. Registration does not enable GPS lookup.
             </DialogDescription>
           </DialogHeader>
           <form
@@ -83,7 +99,7 @@ export function ContactControls() {
             </Button>
             <p className="text-xs text-muted-foreground">
               Opens your SMS or email app. No invitation is sent automatically; contact details are
-              not stored.
+              only saved on this browser when you register a viewing link below.
             </p>
           </form>
           <form
@@ -106,11 +122,26 @@ export function ContactControls() {
               type="url"
               placeholder="https://…?session=…&mode=view"
             />
+            <label htmlFor="phone-imei">IMEI · optional reference only</label>
+            <Input id="phone-imei" inputMode="numeric" maxLength={15} value={imei} onChange={(e) => setImei(e.target.value)} />
+            <Button type="button" onClick={() => {
+              try {
+                const phone = registerPhone(name, contact, imei, link, window.location.origin);
+                persist([...phones.filter((p) => p.link !== phone.link), phone]);
+                setError("");
+              } catch (e) { setError(e instanceof Error ? e.message : "Could not save registration."); }
+            }}><UserPlus />Register phone on this browser</Button>
+            <p className="text-xs text-muted-foreground">Saved only on this browser, not synced between phones. Viewing access ends when sharing stops or expires. IMEI cannot locate a phone.</p>
             <Button type="submit" variant="outline">
               <MapPin />
               View live location
             </Button>
           </form>
+          {phones.map((phone) => <div key={phone.link} className="flex items-center gap-2 border-t border-border pt-3">
+            <div className="min-w-0 flex-1"><strong className="block truncate text-sm">{phone.name}</strong><span className="block truncate text-xs text-muted-foreground">{phone.contact || "Consented viewing link"}</span></div>
+            <Button size="icon" variant="outline" aria-label={`View ${phone.name}`} onClick={() => window.location.assign(phone.link)}><MapPin /></Button>
+            <Button size="icon" variant="ghost" aria-label={`Remove ${phone.name}`} onClick={() => { try { persist(phones.filter((p) => p.link !== phone.link)); } catch { setError("Could not remove registration."); } }}><Trash2 /></Button>
+          </div>)}
           {error && (
             <p role="alert" className="text-sm text-destructive">
               {error}

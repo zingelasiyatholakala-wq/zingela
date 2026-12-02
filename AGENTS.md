@@ -43,3 +43,4 @@ use the editor.
 - Attach consented name/photo profiles to each expiring tracking session, not to public contact directories; only the device capability can edit them.
 - Keep avatars in private Storage; mint upload URLs only after checking the device capability and 60-second read URLs only after checking an active viewing capability.
 - Personalized invitations contain only a display name and never a tracking or write capability; recipients explicitly consent before creating their own session.
+- Store viewer registrations only in browser storage with validated viewing links; contact and IMEI references never authorize GPS access.
