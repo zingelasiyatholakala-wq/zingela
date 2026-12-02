@@ -773,3 +773,32 @@
     scroll-behavior: auto !important;
   }
 }
+
+.contact-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.contact-form label {
+  font-size: 12px;
+  color: var(--foreground);
+}
+@media (max-height: 600px) {
+  .telemetry-drawer {
+    max-height: 45dvh;
+    overflow-y: auto;
+    bottom: 20px;
+  }
+  .map-screen .app-header {
+    height: 70px;
+  }
+  .map-navigation {
+    top: 80px;
+  }
+  .map-status {
+    top: 128px;
+  }
+  .leaflet-top.leaflet-left {
+    top: 128px;
+  }
+}

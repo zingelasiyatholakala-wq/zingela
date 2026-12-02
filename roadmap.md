@@ -1,6 +1,6 @@
-# ZINGELA
-
-- [x] Royal Zulu radar and live map
-- [x] Secure live sessions and viewing links
-- [x] GPS, demo, battery, wake lock and offline queue
-- [x] Verify rules, sharing and mobile layout
+# ZINGELA updates
+- [x] Bright street map
+- [x] Consent-based contact invitations and live-link viewing
+- [x] Remove visible demo controls
+- [x] Installable iOS/Android manifest and icons
+- [x] Verify GPS sharing and mobile layout

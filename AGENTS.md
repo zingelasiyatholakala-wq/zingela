@@ -37,3 +37,5 @@ use the editor.
 - Keep session capabilities in database RPCs: the viewing UUID reads one active session, while the separate device token controls writes and stop; direct table access stays locked to prevent enumeration.
 - Broadcast coordinate-free route-change notifications on per-session topics and fetch through capability-checked RPCs; expiry remains enforced on every read/write.
 - Lazy-load the Leaflet map behind ClientOnly and set the MapLibre worker URL before creating styled layers, so server rendering and Vite worker loading remain safe.
+- Keep phone installation manifest-only with user-approved browser prompts; no service worker is needed for home-screen support.
+- Treat phone/email contact fields as consent invitation addresses, never as location lookup credentials; accept only session viewing links for remote GPS.

@@ -20,12 +20,13 @@ import {
   Square,
   Bike,
   PersonStanding,
-  Play,
   Crosshair,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useTracking } from "@/features/tracking/useTracking";
 import { shieldMarkup, totalDistance, type TravelMode } from "@/features/tracking/model";
+import { ContactControls } from "@/features/tracking/ContactControls";
+import { InstallControl } from "@/features/tracking/InstallControl";
 const LiveMap = lazy(() => import("@/features/tracking/LiveMap"));
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -126,13 +127,6 @@ function Index() {
       setTimeout(() => setCopied(false), 3000);
     }
   };
-  const demo = () => {
-    if (t.active && t.demo) {
-      void t.stop();
-    } else if (!t.active) {
-      void t.start(true);
-    }
-  };
   const header = (
     <header className="app-header">
       <div className="brand-wrap">
@@ -155,18 +149,6 @@ function Index() {
         </div>
       </div>
     </header>
-  );
-  const demoButton = (
-    <Button
-      variant="ghost"
-      className="demo-button"
-      data-active={t.demo}
-      onClick={demo}
-      disabled={t.busy || t.viewer || (t.active && !t.demo)}
-    >
-      {t.demo ? <Square /> : <Play />}
-      {t.demo ? "End Soweto demo" : "Simulate Drive (Soweto Demo)"}
-    </Button>
   );
   return (
     <>
@@ -353,6 +335,9 @@ function Index() {
                   {copied ? "Viewing link copied" : "Copy Magic Viewing Link"}
                 </Button>
               </div>
+              <div className="deck-actions">
+                <ContactControls />
+              </div>
               <p className="privacy-line">
                 <ShieldCheck />
                 Only shared with your link · Automatically expires in 8 hours
@@ -369,7 +354,7 @@ function Index() {
               <span className="footer-brand">SIYATHOLAKALA</span>
               <span className="footer-meta"> &nbsp; · &nbsp; We can be found.</span>
             </div>
-            {demoButton}
+            <InstallControl />
             <div className="footer-meta">ROOTED IN HERITAGE. CONNECTED BY TECHNOLOGY.</div>
           </footer>
         </>

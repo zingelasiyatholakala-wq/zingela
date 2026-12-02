@@ -1,25 +1,13 @@
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import L from "leaflet";
-import { MapContainer, Polyline, CircleMarker, Popup, Marker, useMap } from "react-leaflet";
-import { setWorkerUrl } from "maplibre-gl";
-import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
-import { maplibreGL } from "@maplibre/maplibre-gl-leaflet";
+import { MapContainer, Polyline, CircleMarker, Popup, Marker, useMap, TileLayer } from "react-leaflet";
 import { shieldMarkup, type Point } from "./model";
-setWorkerUrl(workerUrl);
 function MapLayers({ points, follow }: { points: Point[]; follow: boolean }) {
   const map = useMap();
-  const installed = useRef(false);
   useEffect(() => {
-    if (installed.current) return;
-    installed.current = true;
-    const layer = maplibreGL({ style: "https://tiles.openfreemap.org/styles/dark" }).addTo(map);
-    map.attributionControl.addAttribution(
-      '<a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-    );
-    return () => {
-      map.removeLayer(layer);
-      installed.current = false;
-    };
+    const observer = new ResizeObserver(() => map.invalidateSize());
+    observer.observe(map.getContainer());
+    return () => observer.disconnect();
   }, [map]);
   const last = points.at(-1);
   useEffect(() => {
@@ -27,6 +15,7 @@ function MapLayers({ points, follow }: { points: Point[]; follow: boolean }) {
   }, [map, last, follow]);
   return (
     <>
+      <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" attribution={'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'} />
       <Polyline
         positions={points.map((p) => [p.lat, p.lng] as [number, number])}
         pathOptions={{ className: "route-glow", color: "var(--primary)", weight: 4 }}
