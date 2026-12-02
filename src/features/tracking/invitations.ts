@@ -1,8 +1,13 @@
-export function invitationUrl(contact: string, name: string, appUrl: string) {
+export function acceptanceUrl(name: string, appUrl: string) {
   const base = new URL(appUrl);
   base.search = "";
   base.hash = "";
-  const message = `Hi ${name.trim() || "there"}, please open ${base.toString()} on your phone, choose Start Live Tracking, allow location, and send me your Magic Viewing Link. Share only if you consent. Keep ZINGELA open while sharing; you can stop at any time.`;
+  base.searchParams.set("invite", name.trim().slice(0, 80) || "Guest");
+  return base.toString();
+}
+export function invitationUrl(contact: string, name: string, appUrl: string) {
+  const base = acceptanceUrl(name, appUrl);
+  const message = `Hi ${name.trim() || "there"}, please open ${base} on your phone, accept the invitation, allow location, and send me your Magic Viewing Link. Share only if you consent. Keep ZINGELA open while sharing; you can stop at any time.`;
   if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.trim()))
     return `mailto:${encodeURIComponent(contact.trim())}?subject=${encodeURIComponent("ZINGELA location-sharing invitation")}&body=${encodeURIComponent(message)}`;
   const phone = contact.replace(/[\s()-]/g, "");

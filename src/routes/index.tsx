@@ -21,12 +21,14 @@ import {
   Bike,
   PersonStanding,
   Crosshair,
+  UserRound,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useTracking } from "@/features/tracking/useTracking";
 import { shieldMarkup, totalDistance, type TravelMode } from "@/features/tracking/model";
 import { ContactControls } from "@/features/tracking/ContactControls";
 import { InstallControl } from "@/features/tracking/InstallControl";
+import { ConsentProfile, PersonAvatar, usePersonIdentity } from "@/features/tracking/PersonProfile";
 const LiveMap = lazy(() => import("@/features/tracking/LiveMap"));
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -114,7 +116,21 @@ function Index() {
   const t = useTracking();
   const [mapView, setMapView] = useState(false),
     [copied, setCopied] = useState(false),
-    [follow, setFollow] = useState(true);
+    [follow, setFollow] = useState(true),
+    [profileOpen, setProfileOpen] = useState(false),
+    [invitedName, setInvitedName] = useState(""),
+    [profileRevision, setProfileRevision] = useState(0);
+  const identity = usePersonIdentity(
+    t.active ? t.viewerId || t.session?.id || null : null,
+    profileRevision,
+  );
+  useEffect(() => {
+    const invite = new URL(window.location.href).searchParams.get("invite");
+    if (invite) {
+      setInvitedName(invite.slice(0, 80));
+      setProfileOpen(true);
+    }
+  }, []);
   useEffect(() => {
     if (t.viewer) setMapView(true);
   }, [t.viewer]);
@@ -137,6 +153,12 @@ function Index() {
         </div>
       </div>
       <div className="header-end">
+        {t.session && !t.viewer && (
+          <Button variant="ghost" className="profile-control" onClick={() => setProfileOpen(true)}>
+            <PersonAvatar identity={identity} />
+            <span>My profile</span>
+          </Button>
+        )}
         <div className="header-note">
           <ShieldCheck /> Private by design
         </div>
@@ -152,6 +174,15 @@ function Index() {
   );
   return (
     <>
+      <ConsentProfile
+        open={profileOpen}
+        onOpenChange={setProfileOpen}
+        invitedName={invitedName}
+        session={t.session}
+        identity={identity}
+        onStart={() => t.start()}
+        onSaved={() => setProfileRevision((value) => value + 1)}
+      />
       <Beadwork />
       {mapView ? (
         <section className="map-screen">
@@ -185,6 +216,28 @@ function Index() {
             {t.demo ? "SOWETO DEMO" : t.viewer ? "LIVE VIEWING" : "YOUR LIVE JOURNEY"}
           </div>
           <section className="telemetry-drawer">
+            {t.active && (
+              <div className="person-identity">
+                <PersonAvatar identity={identity} />
+                <div>
+                  <strong>
+                    {identity.name || (t.viewer ? "Sharing person" : "Your live journey")}
+                  </strong>
+                  <p>Location shared by consent · private viewing link</p>
+                </div>
+                {!t.viewer && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    title="Edit profile"
+                    aria-label="Edit profile"
+                    onClick={() => setProfileOpen(true)}
+                  >
+                    <UserRound />
+                  </Button>
+                )}
+              </div>
+            )}
             <div className="drawer-top">
               <div className="drawer-location">
                 <MapPin />
@@ -314,7 +367,7 @@ function Index() {
                   disabled={t.busy}
                   onClick={() => {
                     if (t.active || t.viewer || t.points.length) setMapView(true);
-                    else void t.start();
+                    else setProfileOpen(true);
                   }}
                 >
                   {t.active || t.viewer || t.points.length ? <Map /> : <Navigation />}

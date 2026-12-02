@@ -184,8 +184,10 @@ export function useTracking() {
       url.searchParams.set("session", s.id);
       url.searchParams.set("mode", "track");
       window.history.replaceState({}, "", url);
+      return s;
     } catch {
       setError("Could not start sharing. Check your connection and try again.");
+      return undefined;
     } finally {
       setBusy(false);
     }
@@ -355,6 +357,7 @@ export function useTracking() {
     active,
     demo,
     viewer,
+    viewerId,
     battery,
     online,
     busy,

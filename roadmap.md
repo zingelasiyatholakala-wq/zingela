@@ -1,6 +1,6 @@
-# ZINGELA updates
-- [x] Bright street map
-- [x] Consent-based contact invitations and live-link viewing
-- [x] Remove visible demo controls
-- [x] Installable iOS/Android manifest and icons
-- [x] Verify GPS sharing and mobile layout
+# Consent and person profiles
+- [x] Personalized invitation link with acceptance and decline
+- [x] Explicit consent before starting live GPS
+- [x] Name and private avatar upload/edit for sharing person
+- [x] Show person identity to live viewers
+- [x] Verify invitation, upload, live viewing, and stopping

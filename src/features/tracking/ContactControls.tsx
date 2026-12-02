@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { UserPlus, Send, MapPin } from "lucide-react";
+import { UserPlus, Send, MapPin, Copy, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -9,13 +9,14 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { invitationUrl, viewingUrl } from "./invitations";
+import { invitationUrl, viewingUrl, acceptanceUrl } from "./invitations";
 export function ContactControls() {
   const [open, setOpen] = useState(false),
     [name, setName] = useState(""),
     [contact, setContact] = useState(""),
     [link, setLink] = useState(""),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    [copied, setCopied] = useState(false);
   return (
     <>
       <Button variant="outline" className="royal-outline" onClick={() => setOpen(true)}>
@@ -27,8 +28,8 @@ export function ContactControls() {
           <DialogHeader>
             <DialogTitle>Connect with a person</DialogTitle>
             <DialogDescription>
-              Phone numbers and emails are for invitations, not location lookup. The person must
-              allow GPS and send you their viewing link.
+              Phone numbers and emails are for invitations, not location lookup. The person opens a
+              personal invitation, accepts sharing, allows GPS, and sends you their viewing link.
             </DialogDescription>
           </DialogHeader>
           <form
@@ -59,6 +60,23 @@ export function ContactControls() {
               required
               placeholder="+27… or name@example.com"
             />
+            <Button
+              type="button"
+              variant="outline"
+              onClick={async () => {
+                try {
+                  if (!name.trim()) throw new Error("Enter the person’s name first.");
+                  await navigator.clipboard.writeText(acceptanceUrl(name, window.location.origin));
+                  setCopied(true);
+                  setError("");
+                } catch (e) {
+                  setError(e instanceof Error ? e.message : "Could not copy the invitation.");
+                }
+              }}
+            >
+              {copied ? <Check /> : <Copy />}
+              {copied ? "Invitation copied" : "Copy personal invitation"}
+            </Button>
             <Button type="submit">
               <Send />
               Prepare invitation

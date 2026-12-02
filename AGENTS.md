@@ -39,3 +39,7 @@ use the editor.
 - Lazy-load the Leaflet map behind ClientOnly and set the MapLibre worker URL before creating styled layers, so server rendering and Vite worker loading remain safe.
 - Keep phone installation manifest-only with user-approved browser prompts; no service worker is needed for home-screen support.
 - Treat phone/email contact fields as consent invitation addresses, never as location lookup credentials; accept only session viewing links for remote GPS.
+
+- Attach consented name/photo profiles to each expiring tracking session, not to public contact directories; only the device capability can edit them.
+- Keep avatars in private Storage; mint upload URLs only after checking the device capability and 60-second read URLs only after checking an active viewing capability.
+- Personalized invitations contain only a display name and never a tracking or write capability; recipients explicitly consent before creating their own session.

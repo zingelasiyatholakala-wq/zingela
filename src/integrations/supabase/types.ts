@@ -61,28 +61,37 @@ export type Database = {
       }
       tracking_sessions: {
         Row: {
+          avatar_path: string | null
+          consented_at: string | null
           created_at: string
           device_name: string
           expires_at: string
           id: string
           is_active: boolean
+          person_name: string | null
           write_token: string
         }
         ComputedFields: never
         Insert: {
+          avatar_path?: string | null
+          consented_at?: string | null
           created_at?: string
           device_name: string
           expires_at?: string
           id?: string
           is_active?: boolean
+          person_name?: string | null
           write_token?: string
         }
         Update: {
+          avatar_path?: string | null
+          consented_at?: string | null
           created_at?: string
           device_name?: string
           expires_at?: string
           id?: string
           is_active?: boolean
+          person_name?: string | null
           write_token?: string
         }
         Relationships: []
@@ -100,13 +109,27 @@ export type Database = {
         Args: { p_device_name: string }
         Returns: Json
       }
+      read_tracking_profile: { Args: { p_session_id: string }; Returns: Json }
       read_tracking_session: {
         Args: { p_after?: string; p_offset?: number; p_session_id: string }
         Returns: Json
       }
+      save_tracking_profile: {
+        Args: {
+          p_avatar_path?: string
+          p_name: string
+          p_session_id: string
+          p_write_token: string
+        }
+        Returns: undefined
+      }
       stop_tracking_session: {
         Args: { p_session_id: string; p_write_token: string }
         Returns: undefined
+      }
+      verify_tracking_device: {
+        Args: { p_session_id: string; p_write_token: string }
+        Returns: boolean
       }
     }
     Enums: {

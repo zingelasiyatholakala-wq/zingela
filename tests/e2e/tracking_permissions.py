@@ -2,7 +2,7 @@ import asyncio,json
 from playwright.async_api import async_playwright
 async def main():
  async with async_playwright() as p:
-  b=await p.chromium.launch(headless=True);c=await b.new_context(permissions=['geolocation'],geolocation={'latitude':-26.2384,'longitude':27.9097});page=await c.new_page();await page.goto('http://localhost:8080',wait_until='networkidle');await page.get_by_role('button',name='Start Live Tracking').click();await page.get_by_role('button',name='Open Live Map').wait_for();await page.wait_for_timeout(2500)
+  b=await p.chromium.launch(headless=True);c=await b.new_context(permissions=['geolocation'],geolocation={'latitude':-26.2384,'longitude':27.9097});page=await c.new_page();await page.goto('http://localhost:8080',wait_until='networkidle');await page.get_by_role('button',name='Start Live Tracking').click();await page.get_by_label('Your display name').fill('Test person');await page.get_by_role('checkbox').check();await page.get_by_role('button',name='Accept & Start Sharing').click();await page.get_by_role('button',name='Open Live Map').wait_for();await page.wait_for_timeout(2500)
   await c.set_offline(True);await c.set_geolocation({'latitude':-26.2375,'longitude':27.911});await page.wait_for_timeout(2500)
   assert await page.evaluate("JSON.parse(localStorage.getItem('zingela-queue:'+JSON.parse(localStorage.getItem('zingela-owner')).id)).length>0")
   await c.set_offline(False);await page.wait_for_timeout(4000)
