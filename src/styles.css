@@ -1,7 +1,6 @@
 @import "tailwindcss" source(none);
 @import "tw-animate-css";
 @import "leaflet/dist/leaflet.css";
-@import "maplibre-gl/dist/maplibre-gl.css";
 @source "../src";
 @custom-variant dark (&:is(.dark *));
 @theme inline {
@@ -57,6 +56,8 @@
   }
   body {
     margin: 0;
+    min-width: 320px;
+    overflow-x: hidden;
     background: var(--background);
     color: var(--foreground);
     font-family: var(--font-sans);
@@ -451,55 +452,83 @@
   right: 0;
   max-width: none;
   background: color-mix(in oklab, var(--background) 93%, transparent);
-  height: 90px;
+  backdrop-filter: blur(14px);
+  height: 72px;
+  padding: 0 32px;
   border-bottom: 1px solid var(--border);
 }
 .live-map {
   position: absolute;
   inset: 0;
   z-index: 0;
-  background: var(--background);
+  background: var(--ivory);
 }
 .map-navigation {
   position: absolute;
-  top: 110px;
-  left: 38px;
+  top: 88px;
+  left: 24px;
+  right: 24px;
   z-index: 20;
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
+  pointer-events: none;
 }
 .map-navigation .button-surface {
   background: var(--card);
   border: 1px solid var(--border);
   font-size: 11px;
-  height: 38px;
+  height: 40px;
+  pointer-events: auto;
+  box-shadow: 0 4px 18px color-mix(in oklab, var(--background) 25%, transparent);
+}
+.map-navigation .details-button[aria-expanded="true"] {
+  color: var(--primary);
+  border-color: var(--primary);
 }
 .map-status {
   position: absolute;
-  top: 110px;
-  right: 38px;
+  top: 88px;
+  right: 24px;
   z-index: 20;
   background: var(--card);
   border: 1px solid var(--border);
-  padding: 12px 16px;
+  padding: 12px 14px;
   font-size: 10px;
   display: flex;
   gap: 10px;
   align-items: center;
   border-radius: 4px;
+  pointer-events: none;
 }
 .telemetry-drawer {
   position: absolute;
-  bottom: 25px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(860px, calc(100% - 48px));
-  z-index: 20;
+  bottom: 24px;
+  right: 24px;
+  width: min(560px, calc(100% - 48px));
+  max-height: calc(100dvh - 210px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  z-index: 30;
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 21px;
+  border-radius: 12px;
+  padding: 20px;
   box-shadow: var(--shadow-deck);
+}
+.drawer-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: -6px -6px 12px 0;
+  color: var(--primary);
+  font-family: var(--font-display);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+}
+.drawer-heading button {
+  width: 40px;
+  height: 40px;
 }
 .drawer-top {
   display: flex;
@@ -525,7 +554,7 @@
   align-items: center;
 }
 .telemetry-drawer .metric-grid {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0;
   border-top: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
@@ -535,6 +564,12 @@
   border-right: 1px solid var(--border);
   border-radius: 0;
   padding: 15px;
+}
+.telemetry-drawer .metric:nth-child(3) {
+  border-right: none;
+}
+.telemetry-drawer .metric:nth-child(n + 4) {
+  border-top: 1px solid var(--border);
 }
 .telemetry-drawer .metric:last-child {
   border-right: none;
@@ -579,12 +614,9 @@
   width: 100%;
   height: 100%;
 }
-.maplibregl-ctrl-attrib {
-  display: none;
-}
 .leaflet-top.leaflet-left {
-  top: 170px;
-  left: 28px;
+  top: 138px;
+  left: 14px;
 }
 .leaflet-bar a {
   background: var(--card) !important;
@@ -707,22 +739,46 @@
     padding: 0 5px !important;
   }
   .map-screen .app-header {
-    height: 80px;
+    height: 64px;
+    padding: 0 14px;
+  }
+  .map-screen .brand-title {
+    font-size: 20px;
+  }
+  .map-screen .brand-subtitle {
+    font-size: 7px;
+  }
+  .map-screen .brand-shield {
+    width: 19px;
+    height: 31px;
+  }
+  .map-screen .connection {
+    max-width: 150px;
   }
   .map-navigation {
-    top: 96px;
-    left: 16px;
+    top: 76px;
+    left: 12px;
+    right: 12px;
+    gap: 6px;
+  }
+  .map-navigation .button-surface {
+    height: 40px;
+    padding: 0 11px;
+    font-size: 10px;
   }
   .map-status {
-    top: 145px;
-    right: 16px;
+    top: 128px;
+    right: 12px;
     padding: 9px;
     font-size: 8px;
   }
   .telemetry-drawer {
-    bottom: 23px;
-    width: calc(100% - 24px);
-    padding: 15px;
+    left: 12px;
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    width: auto;
+    max-height: 70dvh;
+    padding: 16px;
   }
   .drawer-location {
     font-size: 10px;
@@ -761,8 +817,8 @@
     font-size: 10px;
   }
   .leaflet-top.leaflet-left {
-    left: 6px;
-    top: 145px;
+    left: 2px;
+    top: 128px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -774,6 +830,51 @@
   }
 }
 
+.contact-dialog {
+  width: min(560px, calc(100% - 24px));
+}
+.connection-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  color: var(--muted-foreground);
+  font-size: 10px;
+  text-align: center;
+}
+.connection-steps span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.connection-steps b {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  color: var(--primary);
+  font-size: 10px;
+}
+.contact-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 5px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--muted);
+}
+.contact-tabs button {
+  min-height: 42px;
+  font-size: 11px;
+}
+.contact-tabs button[aria-selected="true"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
 .contact-form {
   display: flex;
   flex-direction: column;
@@ -783,23 +884,140 @@
   font-size: 12px;
   color: var(--foreground);
 }
+.contact-form input {
+  min-height: 44px;
+}
+.contact-form > button {
+  min-height: 44px;
+}
+.contact-form h3 {
+  margin: 0 0 4px;
+  font-size: 13px;
+}
+.form-help {
+  margin: 2px 0 0;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  line-height: 1.7;
+}
+.saved-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.empty-registry {
+  margin: 0;
+  padding: 16px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.7;
+  text-align: center;
+}
+.registry-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.registry-person {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--muted);
+}
+.registry-person > div {
+  min-width: 0;
+  flex: 1;
+}
+.registry-person strong,
+.registry-person span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.registry-person strong {
+  font-size: 13px;
+}
+.registry-person span {
+  margin-top: 3px;
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+.registry-person button {
+  width: 44px;
+  height: 44px;
+}
+.saved-link-form {
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.saved-link-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.saved-link-actions button {
+  min-height: 44px;
+}
+@media (max-width: 420px) {
+  .connection-steps {
+    font-size: 9px;
+  }
+  .connection-steps span {
+    flex-direction: column;
+    gap: 4px;
+  }
+  .saved-link-actions {
+    grid-template-columns: 1fr;
+  }
+}
 @media (max-height: 600px) {
   .telemetry-drawer {
-    max-height: 45dvh;
-    overflow-y: auto;
-    bottom: 20px;
+    max-height: 70dvh;
+    bottom: calc(12px + env(safe-area-inset-bottom));
   }
   .map-screen .app-header {
-    height: 70px;
+    height: 64px;
   }
   .map-navigation {
-    top: 80px;
+    top: 76px;
   }
   .map-status {
     top: 128px;
   }
   .leaflet-top.leaflet-left {
     top: 128px;
+  }
+}
+@media (max-height: 700px) {
+  .radar-screen {
+    padding-top: 8px;
+  }
+  .radar-heading {
+    margin-top: 9px;
+  }
+  .radar {
+    width: 220px;
+    height: 220px;
+    margin: 22px auto 10px;
+  }
+  .radar-shield {
+    width: 36px;
+    height: 58px;
+  }
+  .speed-value {
+    font-size: 38px;
+  }
+  .coordinates {
+    margin-top: 24px;
+  }
+  .control-deck {
+    margin-top: 18px;
   }
 }
 
@@ -891,8 +1109,11 @@
   flex-shrink: 0;
 }
 .consent-dialog {
+  width: min(540px, calc(100% - 24px));
   max-height: 90dvh;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 12px;
 }
 @media (max-width: 700px) {
   .profile-control {
@@ -909,5 +1130,99 @@
   }
   .person-identity strong {
     font-size: 11px;
+  }
+}
+
+@media (min-width: 701px) {
+  .radar-screen {
+    display: grid;
+    grid-template-columns: minmax(300px, 0.9fr) minmax(390px, 1.1fr);
+    column-gap: 54px;
+    max-width: 1100px;
+    align-items: center;
+  }
+  .radar-screen > .eyebrow,
+  .radar-screen > .radar-heading,
+  .radar-screen > .radar-caption,
+  .radar-screen > .feedback {
+    grid-column: 1 / -1;
+  }
+  .radar-screen > .radar {
+    grid-column: 1;
+    grid-row: 4 / span 2;
+    width: 320px;
+    height: 320px;
+    margin: 24px auto 0;
+  }
+  .radar-screen > .coordinates {
+    grid-column: 1;
+    grid-row: 6;
+    margin-top: 24px;
+  }
+  .radar-screen > .control-deck {
+    grid-column: 2;
+    grid-row: 4 / span 3;
+    width: 100%;
+    margin: 24px 0 0;
+  }
+  .app-footer {
+    margin-top: 32px;
+  }
+}
+@media (min-width: 500px) and (max-height: 700px) {
+  .app-header {
+    height: 72px;
+  }
+  .radar-screen {
+    display: grid;
+    grid-template-columns: minmax(210px, 0.8fr) minmax(280px, 1.2fr);
+    column-gap: 22px;
+    max-width: 940px;
+    align-items: center;
+    padding-top: 4px;
+  }
+  .radar-screen > .eyebrow,
+  .radar-screen > .radar-heading,
+  .radar-screen > .radar-caption,
+  .radar-screen > .feedback {
+    grid-column: 1 / -1;
+  }
+  .radar-heading {
+    margin: 7px 0 5px;
+    font-size: 23px;
+  }
+  .radar-screen > .radar {
+    grid-column: 1;
+    grid-row: 4 / span 2;
+    width: 190px;
+    height: 190px;
+    margin: 14px auto 0;
+  }
+  .radar-screen > .coordinates {
+    grid-column: 1;
+    grid-row: 6;
+    margin-top: 20px;
+    font-size: 8px;
+  }
+  .radar-screen > .control-deck {
+    grid-column: 2;
+    grid-row: 4 / span 3;
+    width: 100%;
+    margin: 12px 0 0;
+  }
+  .radar-screen .metric {
+    padding: 10px 8px;
+  }
+  .radar-screen .metric-note {
+    display: none;
+  }
+  .radar-screen .deck-actions {
+    margin-top: 10px;
+  }
+  .radar-screen .privacy-line {
+    margin: 10px 0;
+  }
+  .app-footer {
+    margin-top: 16px;
   }
 }

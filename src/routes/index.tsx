@@ -9,6 +9,7 @@ import {
   Copy,
   Footprints,
   Gauge,
+  Info,
   LocateFixed,
   Map,
   MapPin,
@@ -22,6 +23,7 @@ import {
   PersonStanding,
   Crosshair,
   UserRound,
+  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useTracking } from "@/features/tracking/useTracking";
@@ -118,6 +120,7 @@ function Index() {
     [copied, setCopied] = useState(false),
     [follow, setFollow] = useState(true),
     [profileOpen, setProfileOpen] = useState(false),
+    [detailsOpen, setDetailsOpen] = useState(false),
     [invitedName, setInvitedName] = useState(""),
     [profileRevision, setProfileRevision] = useState(0);
   const identity = usePersonIdentity(
@@ -196,7 +199,10 @@ function Index() {
             <Button
               variant="secondary"
               className="button-surface"
-              onClick={() => setMapView(false)}
+              onClick={() => {
+                setMapView(false);
+                setDetailsOpen(false);
+              }}
             >
               <ArrowLeft />
               Radar
@@ -208,96 +214,126 @@ function Index() {
               aria-pressed={follow}
             >
               <Crosshair />
-              {follow ? "Following" : "Follow location"}
+              {follow ? "Following" : "Follow"}
+            </Button>
+            <Button
+              variant="secondary"
+              className="button-surface details-button"
+              onClick={() => setDetailsOpen((open) => !open)}
+              aria-expanded={detailsOpen}
+              aria-controls="trip-details"
+            >
+              <Info />
+              Details
             </Button>
           </div>
           <div className="map-status">
             <span className={"status-dot" + (!t.active ? " idle" : "")} />
-            {t.demo ? "SOWETO DEMO" : t.viewer ? "LIVE VIEWING" : "YOUR LIVE JOURNEY"}
+            {!t.active ? "SHARING ENDED" : t.viewer ? "LIVE VIEWING" : "YOUR LIVE JOURNEY"}
           </div>
-          <section className="telemetry-drawer">
-            {t.active && (
-              <div className="person-identity">
-                <PersonAvatar identity={identity} />
-                <div>
-                  <strong>
-                    {identity.name || (t.viewer ? "Sharing person" : "Your live journey")}
-                  </strong>
-                  <p>Location shared by consent · private viewing link</p>
+          {detailsOpen && (
+            <section className="telemetry-drawer" id="trip-details" aria-label="Trip details">
+              <div className="drawer-heading">
+                <strong>Trip details</strong>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Close trip details"
+                  onClick={() => setDetailsOpen(false)}
+                >
+                  <X />
+                </Button>
+              </div>
+              {t.active && (
+                <div className="person-identity">
+                  <PersonAvatar identity={identity} />
+                  <div>
+                    <strong>
+                      {identity.name || (t.viewer ? "Sharing person" : "Your live journey")}
+                    </strong>
+                    <p>Location shared by consent · private viewing link</p>
+                  </div>
+                  {!t.viewer && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      title="Edit profile"
+                      aria-label="Edit profile"
+                      onClick={() => setProfileOpen(true)}
+                    >
+                      <UserRound />
+                    </Button>
+                  )}
+                </div>
+              )}
+              <div className="drawer-top">
+                <div className="drawer-location">
+                  <MapPin />
+                  {t.street}
+                </div>
+                <div className="drawer-state">
+                  <Radio size={12} />
+                  {t.active ? "LIVE" : "ENDED"}
+                </div>
+              </div>
+              <div className="metric-grid">
+                <Metric icon={<Gauge />} label="Speed" value={speed.toFixed(1)} unit="km/h" />
+                <Metric
+                  icon={<RouteIcon />}
+                  label="Distance"
+                  value={totalDistance(t.points).toFixed(2)}
+                  unit="km"
+                />
+                <Metric
+                  icon={<LocateFixed />}
+                  label="Accuracy"
+                  value={t.last ? "±" + Math.round(t.last.accuracy) : "—"}
+                  unit="m"
+                />
+                <Metric icon={<Battery />} label="Battery" value={battery ?? "—"} unit="%" />
+                <Metric icon={<ModeIcon mode={mode} />} label="Estimated mode" value={mode} />
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {t.last
+                  ? `${t.last.lat.toFixed(6)}, ${t.last.lng.toFixed(6)} · GPS recorded ${new Date(t.last.recorded_at).toLocaleTimeString()}`
+                  : "Waiting for the sharing phone’s GPS"}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Heart rate and danger detection unavailable: this phone cannot reliably measure
+                pulse or assess safety.
+              </p>
+              <div className="drawer-actions">
+                <div className="privacy-line">
+                  <ShieldCheck />
+                  Private link · expires after 8 hours
                 </div>
                 {!t.viewer && (
                   <Button
-                    variant="ghost"
-                    size="icon"
-                    title="Edit profile"
-                    aria-label="Edit profile"
-                    onClick={() => setProfileOpen(true)}
+                    variant="destructive"
+                    disabled={!t.session || t.busy}
+                    onClick={() => void t.stop()}
                   >
-                    <UserRound />
+                    <Square />
+                    Stop Sharing
                   </Button>
                 )}
-              </div>
-            )}
-            <div className="drawer-top">
-              <div className="drawer-location">
-                <MapPin />
-                {t.street}
-              </div>
-              <div className="drawer-state">
-                <Radio size={12} />
-                {t.active ? "LIVE" : "ENDED"}
-              </div>
-            </div>
-            <div className="metric-grid">
-              <Metric icon={<Gauge />} label="Speed" value={speed.toFixed(1)} unit="km/h" />
-              <Metric
-                icon={<RouteIcon />}
-                label="Distance"
-                value={totalDistance(t.points).toFixed(2)}
-                unit="km"
-              />
-              <Metric
-                icon={<LocateFixed />}
-                label="Accuracy"
-                value={t.last ? "±" + Math.round(t.last.accuracy) : "—"}
-                unit="m"
-              />
-              <Metric icon={<Battery />} label="Battery" value={battery ?? "—"} unit="%" />
-              <Metric icon={<ModeIcon mode={mode} />} label="Estimated mode" value={mode} />
-            </div>
-            <p className="text-xs text-muted-foreground">{t.last ? `${t.last.lat.toFixed(6)}, ${t.last.lng.toFixed(6)} · GPS recorded ${new Date(t.last.recorded_at).toLocaleTimeString()}` : "Waiting for the sharing phone’s GPS"}</p>
-            <p className="text-xs text-muted-foreground">Heart rate and danger detection unavailable: this phone cannot reliably measure pulse or assess safety.</p>
-            <div className="drawer-actions">
-              <div className="privacy-line">
-                <ShieldCheck />
-                Private link · expires after 8 hours
-              </div>
-              {!t.viewer && (
                 <Button
-                  variant="destructive"
-                  disabled={!t.session || t.busy}
-                  onClick={() => void t.stop()}
+                  variant="outline"
+                  className="royal-outline"
+                  disabled={!t.session && !t.viewer}
+                  onClick={() => void copy()}
                 >
-                  <Square />
-                  Stop Sharing
+                  {copied ? <Check /> : <Copy />}
+                  {copied ? "Link copied" : "Share Magic Link"}
                 </Button>
-              )}
-              <Button
-                variant="outline"
-                className="royal-outline"
-                disabled={!t.session && !t.viewer}
-                onClick={() => void copy()}
-              >
-                {copied ? <Check /> : <Copy />}
-                {copied ? "Link copied" : "Share Magic Link"}
-              </Button>
-            </div>
-            {t.error && (
-              <div className="drawer-error" role="status">
-                {t.error}
               </div>
-            )}
-          </section>
+              {t.error && (
+                <div className="drawer-error" role="status">
+                  {t.error}
+                </div>
+              )}
+            </section>
+          )}
         </section>
       ) : (
         <>
@@ -380,15 +416,12 @@ function Index() {
                       : "Start Live Tracking"}
                   <ArrowUpRight className="ml-auto" />
                 </Button>
-                <Button
-                  variant="outline"
-                  className="royal-outline"
-                  disabled={!t.session && !t.viewer}
-                  onClick={() => void copy()}
-                >
-                  {copied ? <Check /> : <Copy />}
-                  {copied ? "Viewing link copied" : "Copy Magic Viewing Link"}
-                </Button>
+                {(t.session || t.viewer) && (
+                  <Button variant="outline" className="royal-outline" onClick={() => void copy()}>
+                    {copied ? <Check /> : <Copy />}
+                    {copied ? "Viewing link copied" : "Copy Magic Viewing Link"}
+                  </Button>
+                )}
               </div>
               <div className="deck-actions">
                 <ContactControls />

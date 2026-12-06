@@ -11,6 +11,6 @@ async def main():
   print('security:',json.dumps(security));assert all(security.values())
   await page.get_by_role('button',name='Open Live Map').click();await page.set_viewport_size({'width':390,'height':844});await page.wait_for_timeout(4000);await page.screenshot(path='/tmp/browser/zingela/mobile-map.png')
   print('mobile map overflow:',await page.evaluate('document.documentElement.scrollWidth>innerWidth'))
-  await page.get_by_role('button',name='Stop Sharing').click();await page.get_by_role('button',name='Radar',exact=True).click();await page.get_by_role('button',name='Start Live Tracking').wait_for();print('ready for a new journey:',True)
+  await page.get_by_role('button',name='Details',exact=True).click();await page.get_by_role('button',name='Stop Sharing').click();await page.get_by_role('button',name='Radar',exact=True).click();await page.get_by_role('button',name='Start Live Tracking').wait_for();print('ready for a new journey:',True)
   await b.close()
 asyncio.run(main())
