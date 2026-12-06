@@ -19,4 +19,4 @@
 - [x] Simplify invitations and saved-person registration
 - [x] Improve compact phone, tablet, desktop, safe-area, and touch layouts
 - [x] Verify desktop and phone flows, tests, and preview health
-- [ ] Desktop installers: waiting for the user’s platform choice
+- [x] Cross-platform scope confirmed as one installable web app for phones and desktop browsers; no separate desktop installer
