@@ -21,6 +21,7 @@ export function useTracking() {
     [online, setOnline] = useState(true),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
+    [expiresAt, setExpiresAt] = useState(""),
     [street, setStreet] = useState("Waiting for your location");
   const queue = useRef<Point[]>([]),
     sessionRef = useRef<TrackingSession | null>(null),
@@ -89,6 +90,7 @@ export function useTracking() {
           setSession(s);
           sessionRef.current = s;
           expires.current = s.expires_at;
+          setExpiresAt(s.expires_at);
           queue.current = JSON.parse(
             localStorage.getItem("zingela-queue:" + s.id) || "[]",
           ) as Point[];
@@ -146,6 +148,7 @@ export function useTracking() {
         setActive(result.active);
         setPoints(result.points);
         expires.current = result.expires_at || "";
+        setExpiresAt(result.expires_at || "");
         setError(result.active ? "" : "This sharing session has ended or expired.");
       } catch {
         if (!cancelled) setError("Unable to connect to this viewing link.");
@@ -172,6 +175,7 @@ export function useTracking() {
       const s = await createSession();
       sessionRef.current = s;
       expires.current = s.expires_at;
+      setExpiresAt(s.expires_at);
       queue.current = [];
       previous.current = null;
       setSession(s);
@@ -210,10 +214,15 @@ export function useTracking() {
       previous.current = null;
       localStorage.removeItem("zingela-owner");
       window.history.replaceState({}, "", window.location.pathname);
+      expires.current = "";
+      setExpiresAt("");
+      setError("");
+      return true;
     } catch {
       setError(
         "Phone tracking stopped. Reconnect and retry Stop Sharing to close the viewing link; it expires automatically.",
       );
+      return false;
     } finally {
       setBusy(false);
     }
@@ -362,6 +371,7 @@ export function useTracking() {
     online,
     busy,
     error,
+    expiresAt,
     street,
     start,
     stop,

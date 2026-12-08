@@ -20,3 +20,10 @@
 - [x] Improve compact phone, tablet, desktop, safe-area, and touch layouts
 - [x] Verify desktop and phone flows, tests, and preview health
 - [x] Cross-platform scope confirmed as one installable web app for phones and desktop browsers; no separate desktop installer
+
+# Live trip upgrade
+
+- [x] Add live expiry countdown, WhatsApp sharing and copy fallback
+- [x] Add confirmed end-trip and safe-arrival WhatsApp action
+- [x] Add optional light MapLibre map, accuracy area, trail and recenter
+- [x] Verify trip flow, mobile layout and tests

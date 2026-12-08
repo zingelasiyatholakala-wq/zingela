@@ -36,7 +36,7 @@ use the editor.
 - Keep browser GPS and device APIs inside the tracking hook effects; SSR must never evaluate browser globals.
 - Keep session capabilities in database RPCs: the viewing UUID reads one active session, while the separate device token controls writes and stop; direct table access stays locked to prevent enumeration.
 - Broadcast coordinate-free route-change notifications on per-session topics and fetch through capability-checked RPCs; expiry remains enforced on every read/write.
-- Lazy-load the Leaflet map behind ClientOnly and use the bright OpenStreetMap tile layer, so server rendering stays safe and the map remains clear without API keys.
+- Lazy-load MapLibre behind ClientOnly only when Live Map is selected, set its Vite worker URL, and use the light OpenFreeMap Positron style; Telemetry stays the default and fallback to avoid unnecessary map downloads.
 - Keep phone installation manifest-only with user-approved browser prompts; no service worker is needed for home-screen support.
 - Treat phone/email contact fields as consent invitation addresses, never as location lookup credentials; accept only session viewing links for remote GPS.
 
@@ -44,3 +44,5 @@ use the editor.
 - Keep avatars in private Storage; mint upload URLs only after checking the device capability and 60-second read URLs only after checking an active viewing capability.
 - Personalized invitations contain only a display name and never a tracking or write capability; recipients explicitly consent before creating their own session.
 - Store viewer registrations only in browser storage with validated viewing links; contact and IMEI references never authorize GPS access.
+
+- Build outgoing trip links from the viewing capability only, and show safe-arrival sharing only after the stop RPC confirms revocation; device tokens must never enter outgoing messages.

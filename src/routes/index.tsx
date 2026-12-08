@@ -1,7 +1,6 @@
 import { createFileRoute, ClientOnly } from "@tanstack/react-router";
-import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
 import {
-  ArrowLeft,
   ArrowUpRight,
   Battery,
   Car,
@@ -18,14 +17,21 @@ import {
   Route as RouteIcon,
   ShieldCheck,
   Signal,
-  Square,
+  MessageCircle,
   Bike,
   PersonStanding,
-  Crosshair,
   UserRound,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
+import {
+  countdown,
+  copyViewingLink,
+  safeArrivalUrl,
+  tripViewingUrl,
+  whatsappTripUrl,
+} from "@/features/tracking/trip";
 import { useTracking } from "@/features/tracking/useTracking";
 import { shieldMarkup, totalDistance, type TravelMode } from "@/features/tracking/model";
 import { ContactControls } from "@/features/tracking/ContactControls";
@@ -118,7 +124,8 @@ function Index() {
   const t = useTracking();
   const [mapView, setMapView] = useState(false),
     [copied, setCopied] = useState(false),
-    [follow, setFollow] = useState(true),
+    [now, setNow] = useState(0),
+    [arrived, setArrived] = useState(false),
     [profileOpen, setProfileOpen] = useState(false),
     [detailsOpen, setDetailsOpen] = useState(false),
     [invitedName, setInvitedName] = useState(""),
@@ -135,17 +142,111 @@ function Index() {
     }
   }, []);
   useEffect(() => {
-    if (t.viewer) setMapView(true);
-  }, [t.viewer]);
+    if (!t.expiresAt) return;
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [t.expiresAt]);
+  const mapUnavailable = useCallback(() => {
+    setMapView(false);
+    toast.error("Map unavailable. Your live telemetry is still available.");
+  }, []);
   const mode = t.last?.travel_mode || "Stationary",
     speed = t.last?.speed_kmh || 0,
     battery = t.viewer ? (t.last?.battery ?? null) : t.battery;
+  const viewingLink = () => {
+    const id = t.viewerId || t.session?.id;
+    return id ? tripViewingUrl(id, window.location.origin) : null;
+  };
   const copy = async () => {
-    if (await t.share()) {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 3000);
+    const url = viewingLink();
+    if (!url || !t.active) return;
+    try {
+      const result = await copyViewingLink(url, navigator);
+      if (result === "copied") {
+        setCopied(true);
+        toast.success("Copied!");
+        setTimeout(() => setCopied(false), 3000);
+      }
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") return;
+      toast.error(error instanceof Error ? error.message : "Unable to share this link.");
     }
   };
+  const endTrip = async () => {
+    if (await t.stop()) {
+      setArrived(true);
+      setDetailsOpen(false);
+      toast.success("Trip ended. Your viewing link is closed.");
+    }
+  };
+  const tripActions = (
+    <div className="trip-actions" aria-label="Trip sharing">
+      {t.active && (
+        <div className="trip-share-row">
+          <Button
+            className="royal-button"
+            onClick={() => {
+              const url = viewingLink();
+              if (url) window.open(whatsappTripUrl(url), "_blank", "noopener,noreferrer");
+            }}
+          >
+            <MessageCircle />
+            Share on WhatsApp
+          </Button>
+          <Button
+            variant="outline"
+            size="icon"
+            className="copy-trip-link"
+            title="Copy Link"
+            aria-label="Copy Link"
+            onClick={() => void copy()}
+          >
+            {copied ? <Check /> : <Copy />}
+          </Button>
+        </div>
+      )}
+      {t.session && !t.viewer && (
+        <Button
+          variant="outline"
+          className="end-trip-button"
+          disabled={t.busy}
+          onClick={() => void endTrip()}
+        >
+          <ShieldCheck />
+          {t.busy ? "Closing trip…" : "I've Arrived · End Trip"}
+        </Button>
+      )}
+      {arrived && (
+        <Button
+          className="royal-button"
+          onClick={() => window.open(safeArrivalUrl, "_blank", "noopener,noreferrer")}
+        >
+          <MessageCircle />
+          Send Safe Arrival on WhatsApp
+        </Button>
+      )}
+    </div>
+  );
+  const viewToggle = (
+    <div className="view-toggle" role="group" aria-label="Tracking view">
+      <Button
+        variant="ghost"
+        aria-pressed={!mapView}
+        onClick={() => {
+          setMapView(false);
+          setDetailsOpen(false);
+        }}
+      >
+        <Gauge />
+        Telemetry
+      </Button>
+      <Button variant="ghost" aria-pressed={mapView} onClick={() => setMapView(true)}>
+        <Map />
+        Live Map
+      </Button>
+    </div>
+  );
   const header = (
     <header className="app-header">
       <div className="brand-wrap">
@@ -166,11 +267,13 @@ function Index() {
           <ShieldCheck /> Private by design
         </div>
         <div className="connection">
-          <span className={"status-dot" + (!t.online ? " offline" : !t.active ? " idle" : "")} />
+          <span className={"status-dot" + (!t.active ? " idle" : " live")} />
           <span>
-            {!t.online ? "Offline · queued" : t.active ? "Live connected" : "Ready to connect"}
+            {t.active
+              ? `LIVE · Expires in ${now ? countdown(t.expiresAt, now) : "08:00:00"}`
+              : "Ready to connect"}
           </span>
-          {t.active && <span className="text-muted-foreground">· {mode}</span>}
+          {t.active && !t.online && <span className="text-muted-foreground">Offline · queued</span>}
         </div>
       </div>
     </header>
@@ -183,7 +286,11 @@ function Index() {
         invitedName={invitedName}
         session={t.session}
         identity={identity}
-        onStart={() => t.start()}
+        onStart={async () => {
+          const session = await t.start();
+          if (session) setArrived(false);
+          return session;
+        }}
         onSaved={() => setProfileRevision((value) => value + 1)}
       />
       <Beadwork />
@@ -192,30 +299,11 @@ function Index() {
           {header}
           <ClientOnly fallback={<div className="live-map" />}>
             <Suspense fallback={<div className="live-map" />}>
-              <LiveMap points={t.points} follow={follow} />
+              <LiveMap points={t.points} follow onUnavailable={mapUnavailable} />
             </Suspense>
           </ClientOnly>
           <div className="map-navigation">
-            <Button
-              variant="secondary"
-              className="button-surface"
-              onClick={() => {
-                setMapView(false);
-                setDetailsOpen(false);
-              }}
-            >
-              <ArrowLeft />
-              Radar
-            </Button>
-            <Button
-              variant="secondary"
-              className="button-surface"
-              onClick={() => setFollow(!follow)}
-              aria-pressed={follow}
-            >
-              <Crosshair />
-              {follow ? "Following" : "Follow"}
-            </Button>
+            {viewToggle}
             <Button
               variant="secondary"
               className="button-surface details-button"
@@ -231,6 +319,7 @@ function Index() {
             <span className={"status-dot" + (!t.active ? " idle" : "")} />
             {!t.active ? "SHARING ENDED" : t.viewer ? "LIVE VIEWING" : "YOUR LIVE JOURNEY"}
           </div>
+          <div className="map-trip-bar">{tripActions}</div>
           {detailsOpen && (
             <section className="telemetry-drawer" id="trip-details" aria-label="Trip details">
               <div className="drawer-heading">
@@ -302,31 +391,6 @@ function Index() {
                 Heart rate and danger detection unavailable: this phone cannot reliably measure
                 pulse or assess safety.
               </p>
-              <div className="drawer-actions">
-                <div className="privacy-line">
-                  <ShieldCheck />
-                  Private link · expires after 8 hours
-                </div>
-                {!t.viewer && (
-                  <Button
-                    variant="destructive"
-                    disabled={!t.session || t.busy}
-                    onClick={() => void t.stop()}
-                  >
-                    <Square />
-                    Stop Sharing
-                  </Button>
-                )}
-                <Button
-                  variant="outline"
-                  className="royal-outline"
-                  disabled={!t.session && !t.viewer}
-                  onClick={() => void copy()}
-                >
-                  {copied ? <Check /> : <Copy />}
-                  {copied ? "Link copied" : "Share Magic Link"}
-                </Button>
-              </div>
               {t.error && (
                 <div className="drawer-error" role="status">
                   {t.error}
@@ -375,6 +439,8 @@ function Index() {
               </div>
             </div>
             <div className="control-deck">
+              {viewToggle}
+              {(t.session || t.active || arrived) && tripActions}
               <div className="metric-grid">
                 <Metric
                   icon={<ModeIcon mode={mode} />}
@@ -416,12 +482,6 @@ function Index() {
                       : "Start Live Tracking"}
                   <ArrowUpRight className="ml-auto" />
                 </Button>
-                {(t.session || t.viewer) && (
-                  <Button variant="outline" className="royal-outline" onClick={() => void copy()}>
-                    {copied ? <Check /> : <Copy />}
-                    {copied ? "Viewing link copied" : "Copy Magic Viewing Link"}
-                  </Button>
-                )}
               </div>
               <div className="deck-actions">
                 <ContactControls />

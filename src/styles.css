@@ -1,6 +1,7 @@
 @import "tailwindcss" source(none);
 @import "tw-animate-css";
 @import "leaflet/dist/leaflet.css";
+@import "maplibre-gl/dist/maplibre-gl.css";
 @source "../src";
 @custom-variant dark (&:is(.dark *));
 @theme inline {
@@ -49,6 +50,7 @@
   --radar-line: color-mix(in oklab, var(--primary) 16%, transparent);
   --shadow-gold: 0 0 38px color-mix(in oklab, var(--primary) 12%, transparent);
   --shadow-deck: 0 20px 60px color-mix(in oklab, var(--background) 85%, transparent);
+  --shadow-map-control: 0 4px 18px color-mix(in oklab, var(--background) 25%, transparent);
 }
 @layer base {
   * {
@@ -155,6 +157,14 @@
 }
 .status-dot.offline {
   background: var(--destructive);
+}
+.status-dot.live {
+  animation: live-beacon 2s ease-in-out infinite;
+}
+@keyframes live-beacon {
+  50% {
+    opacity: 0.45;
+  }
 }
 .header-note {
   color: var(--muted-foreground);
@@ -1224,5 +1234,144 @@
   }
   .app-footer {
     margin-top: 16px;
+  }
+}
+
+.connection {
+  font-variant-numeric: tabular-nums;
+  flex-wrap: wrap;
+}
+.view-toggle {
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+  margin-bottom: 14px;
+}
+.view-toggle button {
+  min-height: 40px;
+  font-size: 11px;
+}
+.view-toggle button[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.trip-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.trip-share-row {
+  display: flex;
+  gap: 8px;
+}
+.trip-share-row > .royal-button {
+  flex: 1;
+  min-width: 0;
+}
+.copy-trip-link {
+  width: 50px;
+  height: 50px;
+  flex-shrink: 0;
+  color: var(--primary);
+}
+.end-trip-button {
+  min-height: 44px;
+  color: var(--success);
+  font-size: 12px;
+}
+.trip-actions > .royal-button {
+  white-space: normal;
+  height: auto;
+  min-height: 50px;
+}
+.map-navigation .view-toggle {
+  pointer-events: auto;
+  box-shadow: var(--shadow-map-control);
+  margin: 0;
+}
+.map-trip-bar {
+  position: absolute;
+  bottom: calc(28px + env(safe-area-inset-bottom));
+  left: 24px;
+  z-index: 20;
+  width: min(360px, calc(100% - 48px));
+}
+.map-trip-bar .trip-actions {
+  margin: 0;
+}
+.map-trip-bar .end-trip-button {
+  background: var(--card);
+}
+.map-trip-bar .copy-trip-link {
+  background: var(--card);
+}
+.map-screen .telemetry-drawer {
+  bottom: calc(150px + env(safe-area-inset-bottom));
+  max-height: calc(100dvh - 300px);
+}
+.map-recenter {
+  position: absolute;
+  z-index: 20;
+  right: 16px;
+  bottom: calc(155px + env(safe-area-inset-bottom));
+  background: var(--card);
+  color: var(--primary);
+  border: 1px solid var(--border);
+  min-height: 44px;
+  box-shadow: var(--shadow-map-control);
+}
+.live-position-pin {
+  width: 18px;
+  height: 18px;
+  border: 3px solid var(--ivory);
+  border-radius: 50%;
+  background: var(--success);
+}
+.live-position-pin::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border: 2px solid var(--success);
+  border-radius: 50%;
+  animation: pulse 2s ease-out infinite;
+}
+.maplibregl-ctrl-attrib {
+  font-size: 9px;
+}
+@media (max-width: 700px) {
+  .connection {
+    font-size: 8px;
+  }
+  .map-screen .connection {
+    max-width: 175px;
+  }
+  .map-trip-bar {
+    left: 12px;
+    width: min(360px, calc(100% - 24px));
+  }
+  .map-navigation {
+    align-items: flex-start;
+  }
+  .map-navigation .view-toggle button {
+    padding-inline: 10px;
+  }
+  .map-screen .telemetry-drawer {
+    max-height: calc(100dvh - 285px);
+  }
+}
+@media (max-width: 360px) {
+  .connection {
+    max-width: 155px;
+  }
+  .brand-title {
+    font-size: 20px;
+  }
+  .map-navigation .view-toggle button {
+    padding-inline: 7px;
   }
 }
