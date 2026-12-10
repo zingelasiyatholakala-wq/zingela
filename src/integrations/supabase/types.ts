@@ -69,6 +69,7 @@ export type Database = {
           id: string
           is_active: boolean
           person_name: string | null
+          sos_active: boolean
           write_token: string
         }
         ComputedFields: never
@@ -81,6 +82,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           person_name?: string | null
+          sos_active?: boolean
           write_token?: string
         }
         Update: {
@@ -92,6 +94,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           person_name?: string | null
+          sos_active?: boolean
           write_token?: string
         }
         Relationships: []
@@ -104,6 +107,10 @@ export type Database = {
       append_tracking_points: {
         Args: { p_points: Json; p_session_id: string; p_write_token: string }
         Returns: undefined
+      }
+      create_timed_tracking_session: {
+        Args: { p_device_name: string; p_hours?: number }
+        Returns: Json
       }
       create_tracking_session: {
         Args: { p_device_name: string }
@@ -121,6 +128,10 @@ export type Database = {
           p_session_id: string
           p_write_token: string
         }
+        Returns: undefined
+      }
+      set_tracking_sos: {
+        Args: { p_active: boolean; p_session_id: string; p_write_token: string }
         Returns: undefined
       }
       stop_tracking_session: {

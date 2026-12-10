@@ -16,7 +16,7 @@ export function tripViewingUrl(sessionId: string, origin: string) {
 }
 
 export function whatsappTripUrl(shareUrl: string) {
-  return `https://wa.me/?text=${encodeURIComponent(`Sawubona — I'm sharing my live trip with you on Zingela. Track me here: ${shareUrl} (Private link · auto-expires in 8 hours).`)}`;
+  return `https://wa.me/?text=${encodeURIComponent(`Follow my live trip on Zingela: ${shareUrl}`)}`;
 }
 
 export const safeArrivalUrl = `https://wa.me/?text=${encodeURIComponent("Made it safely! My Zingela live tracking link has been closed.")}`;
@@ -49,4 +49,32 @@ export function accuracyRing(point: Pick<Point, "lat" | "lng" | "accuracy">): [n
       );
     return [(x * 180) / Math.PI, (y * 180) / Math.PI];
   });
+}
+
+export const SOS_HOLD_MS = 2000;
+export function validSessionHours(hours: number) {
+  return [1, 4, 8].includes(hours);
+}
+export function sosHoldComplete(start: number, now: number) {
+  return now - start >= SOS_HOLD_MS;
+}
+export function sosWhatsappUrl(point: Pick<Point, "lat" | "lng">) {
+  return `https://wa.me/?text=${encodeURIComponent(`SOS EMERGENCY — I need help. My last GPS location: https://maps.google.com/?q=${point.lat},${point.lng}`)}`;
+}
+export function compassHeading(points: Point[]) {
+  const a = points.at(-2),
+    b = points.at(-1);
+  if (!a || !b || (a.lat === b.lat && a.lng === b.lng)) return null;
+  const rad = Math.PI / 180,
+    d = (b.lng - a.lng) * rad;
+  return (
+    (Math.atan2(
+      Math.sin(d) * Math.cos(b.lat * rad),
+      Math.cos(a.lat * rad) * Math.sin(b.lat * rad) -
+        Math.sin(a.lat * rad) * Math.cos(b.lat * rad) * Math.cos(d),
+    ) /
+      rad +
+      360) %
+    360
+  );
 }

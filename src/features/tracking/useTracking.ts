@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { appendPoints, createSession, readSession, stopSession } from "./api";
+import { appendPoints, createSession, readSession, stopSession, setSessionSos } from "./api";
 import {
   haversine,
   sessionExpired,
@@ -19,6 +19,9 @@ export function useTracking() {
     [viewerId, setViewerId] = useState<string | null>(null),
     [battery, setBattery] = useState<number | null>(null),
     [online, setOnline] = useState(true),
+    [connected, setConnected] = useState(true),
+    [sos, setSos] = useState(false),
+    [wakeState, setWakeState] = useState("Screen awake unavailable"),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [expiresAt, setExpiresAt] = useState(""),
@@ -40,8 +43,10 @@ export function useTracking() {
         queue.current.splice(0, batch.length);
         localStorage.setItem("zingela-queue:" + s.id, JSON.stringify(queue.current));
       }
+      setConnected(true);
       setError("");
     } catch (e) {
+      setConnected(false);
       setError(e instanceof Error ? e.message : "Unable to sync your route. Retrying shortly.");
     } finally {
       flushing.current = false;
@@ -146,12 +151,17 @@ export function useTracking() {
         const result = await readSession(viewerId);
         if (cancelled) return;
         setActive(result.active);
+        setConnected(true);
+        setSos(result.active && !!result.sos_active);
         setPoints(result.points);
         expires.current = result.expires_at || "";
         setExpiresAt(result.expires_at || "");
         setError(result.active ? "" : "This sharing session has ended or expired.");
       } catch {
-        if (!cancelled) setError("Unable to connect to this viewing link.");
+        if (!cancelled) {
+          setConnected(false);
+          setError("Unable to connect to this viewing link.");
+        }
       } finally {
         reading = false;
       }
@@ -168,11 +178,11 @@ export function useTracking() {
       void supabase.removeChannel(channel);
     };
   }, [viewerId]);
-  const start = useCallback(async (simulated = false) => {
+  const start = useCallback(async (hours = 8) => {
     setBusy(true);
     setError("");
     try {
-      const s = await createSession();
+      const s = await createSession(hours);
       sessionRef.current = s;
       expires.current = s.expires_at;
       setExpiresAt(s.expires_at);
@@ -180,7 +190,9 @@ export function useTracking() {
       previous.current = null;
       setSession(s);
       setPoints([]);
-      setDemo(simulated);
+      setDemo(false);
+      setSos(false);
+      setConnected(true);
       setActive(true);
       localStorage.setItem("zingela-owner", JSON.stringify(s));
       const url = new URL(window.location.href);
@@ -208,6 +220,7 @@ export function useTracking() {
         localStorage.removeItem("zingela-queue:" + s.id);
       }
       sessionRef.current = null;
+      setSos(false);
       setSession(null);
       queue.current = [];
       setPoints([]);
@@ -228,13 +241,14 @@ export function useTracking() {
     }
   }, [flush]);
   useEffect(() => {
-    if (!active || viewer) return;
+    if (!active) return;
     const timer = setInterval(() => {
       if (expires.current && sessionExpired(expires.current)) {
+        setSos(false);
         setActive(false);
         setDemo(false);
         queue.current = [];
-        setError("Your eight-hour session has expired.");
+        setError("Your sharing session has expired.");
       }
     }, 1000);
     return () => clearInterval(timer);
@@ -295,23 +309,52 @@ export function useTracking() {
     let ended = false;
     const request = async () => {
       try {
-        if (document.visibilityState === "visible" && "wakeLock" in navigator) {
+        if (
+          document.visibilityState === "visible" &&
+          "wakeLock" in navigator &&
+          (!lock || lock.released)
+        ) {
           const next = await navigator.wakeLock.request("screen");
           if (ended) await next.release();
-          else lock = next;
+          else {
+            lock = next;
+            setWakeState("Screen kept awake");
+            next.addEventListener("release", () => setWakeState("Screen awake paused"));
+          }
         }
       } catch {
-        /* unsupported or low battery */
+        setWakeState("Screen awake unavailable");
       }
     };
     void request();
     document.addEventListener("visibilitychange", request);
     return () => {
       ended = true;
+      setWakeState("Screen awake off");
       void lock?.release();
       document.removeEventListener("visibilitychange", request);
     };
   }, [active, viewer]);
+  const triggerSos = useCallback(async () => {
+    if (!active || viewer || !sessionRef.current) return;
+    setSos(true);
+    try {
+      await setSessionSos(sessionRef.current, true);
+    } catch {
+      setError(
+        "SOS is shown on this phone but could not reach viewers. Send SOS via WhatsApp or reconnect and retry.",
+      );
+    }
+  }, [active, viewer]);
+  const clearSos = useCallback(async () => {
+    if (!sessionRef.current || viewer) return;
+    try {
+      await setSessionSos(sessionRef.current, false);
+      setSos(false);
+    } catch {
+      setError("Unable to clear SOS. Reconnect and try again.");
+    }
+  }, [viewer]);
   const last = points.at(-1);
   const geocoded = useRef<Point | null>(null);
   useEffect(() => {
@@ -369,6 +412,11 @@ export function useTracking() {
     viewerId,
     battery,
     online,
+    connected,
+    sos,
+    triggerSos,
+    clearSos,
+    wakeState,
     busy,
     error,
     expiresAt,

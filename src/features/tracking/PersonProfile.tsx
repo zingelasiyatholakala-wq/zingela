@@ -66,6 +66,7 @@ export function ConsentProfile({
   invitedName,
   session,
   identity,
+  durationHours = 8,
   onStart,
   onSaved,
 }: {
@@ -74,6 +75,7 @@ export function ConsentProfile({
   invitedName: string;
   session: TrackingSession | null;
   identity: PersonIdentity;
+  durationHours?: number;
   onStart: () => Promise<TrackingSession | undefined>;
   onSaved: () => void;
 }) {
@@ -216,8 +218,8 @@ export function ConsentProfile({
                 <ShieldCheck />
                 <p>
                   Your exact location, route, name and photo will be visible through your private
-                  link for up to 8 hours. Stop Sharing revokes access. Keep the app open; phones may
-                  pause GPS in the background.
+                  link for up to {durationHours} {durationHours === 1 ? "hour" : "hours"}. Stop
+                  Sharing revokes access. Keep the app open; phones may pause GPS in the background.
                 </p>
               </div>
               <label className="consent-checkbox">

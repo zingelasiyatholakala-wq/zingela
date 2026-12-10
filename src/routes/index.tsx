@@ -8,25 +8,21 @@ import {
   Copy,
   Footprints,
   Gauge,
-  Info,
   LocateFixed,
   Map,
-  MapPin,
   Navigation,
-  Radio,
   Route as RouteIcon,
   ShieldCheck,
   Signal,
   MessageCircle,
   Bike,
   PersonStanding,
-  UserRound,
-  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import {
   countdown,
+  compassHeading,
   copyViewingLink,
   safeArrivalUrl,
   tripViewingUrl,
@@ -37,6 +33,7 @@ import { shieldMarkup, totalDistance, type TravelMode } from "@/features/trackin
 import { ContactControls } from "@/features/tracking/ContactControls";
 import { InstallControl } from "@/features/tracking/InstallControl";
 import { ConsentProfile, PersonAvatar, usePersonIdentity } from "@/features/tracking/PersonProfile";
+import { SosControl } from "@/features/tracking/SosControl";
 const LiveMap = lazy(() => import("@/features/tracking/LiveMap"));
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -51,7 +48,7 @@ export const Route = createFileRoute("/")({
       {
         property: "og:description",
         content:
-          "Live location sharing with private, eight-hour viewing links and a Royal Zulu-inspired radar.",
+          "Live location sharing with private, time-limited viewing links and a Royal Zulu-inspired radar.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -123,11 +120,11 @@ function Metric({
 function Index() {
   const t = useTracking();
   const [mapView, setMapView] = useState(false),
+    [duration, setDuration] = useState(8),
     [copied, setCopied] = useState(false),
     [now, setNow] = useState(0),
     [arrived, setArrived] = useState(false),
     [profileOpen, setProfileOpen] = useState(false),
-    [detailsOpen, setDetailsOpen] = useState(false),
     [invitedName, setInvitedName] = useState(""),
     [profileRevision, setProfileRevision] = useState(0);
   const identity = usePersonIdentity(
@@ -142,7 +139,6 @@ function Index() {
     }
   }, []);
   useEffect(() => {
-    if (!t.expiresAt) return;
     setNow(Date.now());
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
@@ -176,10 +172,21 @@ function Index() {
   const endTrip = async () => {
     if (await t.stop()) {
       setArrived(true);
-      setDetailsOpen(false);
       toast.success("Trip ended. Your viewing link is closed.");
     }
   };
+  const heading = compassHeading(t.points);
+  const age =
+    t.last && now ? Math.max(0, Math.floor((now - Date.parse(t.last.recorded_at)) / 1000)) : null;
+  const tripHealth = (
+    <div className="trip-health" role="status">
+      <span>
+        {!t.active ? "Not sharing" : t.online && t.connected ? "Live" : "Offline / Reconnecting"}
+      </span>
+      <span> · {age === null ? "Waiting for GPS update" : `Last updated ${age} seconds ago`}</span>
+      {!t.viewer && t.active && <div>{t.wakeState} · Keep this page open for live GPS</div>}
+    </div>
+  );
   const tripActions = (
     <div className="trip-actions" aria-label="Trip sharing">
       {t.active && (
@@ -192,7 +199,7 @@ function Index() {
             }}
           >
             <MessageCircle />
-            Share on WhatsApp
+            Share via WhatsApp
           </Button>
           <Button
             variant="outline"
@@ -217,6 +224,14 @@ function Index() {
           {t.busy ? "Closing trip…" : "I've Arrived · End Trip"}
         </Button>
       )}
+      <SosControl
+        active={t.active}
+        viewer={t.viewer}
+        sos={t.sos}
+        last={t.last}
+        onTrigger={t.triggerSos}
+        onClear={t.clearSos}
+      />
       {arrived && (
         <Button
           className="royal-button"
@@ -235,7 +250,6 @@ function Index() {
         aria-pressed={!mapView}
         onClick={() => {
           setMapView(false);
-          setDetailsOpen(false);
         }}
       >
         <Gauge />
@@ -270,7 +284,7 @@ function Index() {
           <span className={"status-dot" + (!t.active ? " idle" : " live")} />
           <span>
             {t.active
-              ? `LIVE · Expires in ${now ? countdown(t.expiresAt, now) : "08:00:00"}`
+              ? `${t.sos ? "SOS EMERGENCY" : t.online && t.connected ? "LIVE" : "Offline / Reconnecting"} · Expires in ${now ? countdown(t.expiresAt, now) : "—"}`
               : "Ready to connect"}
           </span>
           {t.active && !t.online && <span className="text-muted-foreground">Offline · queued</span>}
@@ -286,227 +300,152 @@ function Index() {
         invitedName={invitedName}
         session={t.session}
         identity={identity}
+        durationHours={duration}
         onStart={async () => {
-          const session = await t.start();
+          const session = await t.start(duration);
           if (session) setArrived(false);
           return session;
         }}
         onSaved={() => setProfileRevision((value) => value + 1)}
       />
       <Beadwork />
-      {mapView ? (
-        <section className="map-screen">
-          {header}
-          <ClientOnly fallback={<div className="live-map" />}>
-            <Suspense fallback={<div className="live-map" />}>
-              <LiveMap points={t.points} follow onUnavailable={mapUnavailable} />
-            </Suspense>
-          </ClientOnly>
-          <div className="map-navigation">
+      <div className={t.sos ? "sos-emergency" : ""}>
+        {header}
+        <main className={"radar-screen" + (t.active ? " tracking" : "")}>
+          <div className="eyebrow">
+            {t.viewer ? "LIVE VIEWING" : t.demo ? "SOWETO DEMO" : "YOUR JOURNEY. YOUR CIRCLE."}
+          </div>
+          <h2 className="radar-heading">Always within reach.</h2>
+          <p className="radar-caption">
+            {t.active
+              ? "Your journey is connected. Every step, in real time."
+              : "Wherever the road leads, let your people know."}
+          </p>
+          <div className="radar">
+            <div className="radar-inner" />
+            <div className="radar-axis horizontal" />
+            <div className="radar-axis vertical" />
+            <div className="radar-pulse" />
+            <span className="radar-compass n">N</span>
+            <span className="radar-compass s">S</span>
+            <span className="radar-compass e">E</span>
+            <span className="radar-compass w">W</span>
+            <Shield className="radar-shield" />
+            <div className="speed-value">{speed.toFixed(1)}</div>
+            <div className="speed-unit">KILOMETRES / HOUR</div>
+            <div className="mode-label">
+              <ModeIcon mode={mode} />
+              {mode}
+            </div>
+          </div>
+          <div className="coordinates">
+            <div>
+              LAT <span>{t.last ? t.last.lat.toFixed(6) : "— — . — — — — — —"}</span>
+            </div>
+            <div className="coordinate-divider" />
+            <div>
+              LNG <span>{t.last ? t.last.lng.toFixed(6) : "— — . — — — — — —"}</span>
+            </div>
+          </div>
+          <div className="control-deck">
             {viewToggle}
-            <Button
-              variant="secondary"
-              className="button-surface details-button"
-              onClick={() => setDetailsOpen((open) => !open)}
-              aria-expanded={detailsOpen}
-              aria-controls="trip-details"
-            >
-              <Info />
-              Details
-            </Button>
-          </div>
-          <div className="map-status">
-            <span className={"status-dot" + (!t.active ? " idle" : "")} />
-            {!t.active ? "SHARING ENDED" : t.viewer ? "LIVE VIEWING" : "YOUR LIVE JOURNEY"}
-          </div>
-          <div className="map-trip-bar">{tripActions}</div>
-          {detailsOpen && (
-            <section className="telemetry-drawer" id="trip-details" aria-label="Trip details">
-              <div className="drawer-heading">
-                <strong>Trip details</strong>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Close trip details"
-                  onClick={() => setDetailsOpen(false)}
-                >
-                  <X />
-                </Button>
-              </div>
-              {t.active && (
-                <div className="person-identity">
-                  <PersonAvatar identity={identity} />
-                  <div>
-                    <strong>
-                      {identity.name || (t.viewer ? "Sharing person" : "Your live journey")}
-                    </strong>
-                    <p>Location shared by consent · private viewing link</p>
-                  </div>
-                  {!t.viewer && (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      title="Edit profile"
-                      aria-label="Edit profile"
-                      onClick={() => setProfileOpen(true)}
-                    >
-                      <UserRound />
-                    </Button>
-                  )}
-                </div>
-              )}
-              <div className="drawer-top">
-                <div className="drawer-location">
-                  <MapPin />
-                  {t.street}
-                </div>
-                <div className="drawer-state">
-                  <Radio size={12} />
-                  {t.active ? "LIVE" : "ENDED"}
-                </div>
-              </div>
-              <div className="metric-grid">
-                <Metric icon={<Gauge />} label="Speed" value={speed.toFixed(1)} unit="km/h" />
-                <Metric
-                  icon={<RouteIcon />}
-                  label="Distance"
-                  value={totalDistance(t.points).toFixed(2)}
-                  unit="km"
-                />
-                <Metric
-                  icon={<LocateFixed />}
-                  label="Accuracy"
-                  value={t.last ? "±" + Math.round(t.last.accuracy) : "—"}
-                  unit="m"
-                />
-                <Metric icon={<Battery />} label="Battery" value={battery ?? "—"} unit="%" />
-                <Metric icon={<ModeIcon mode={mode} />} label="Estimated mode" value={mode} />
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {t.last
-                  ? `${t.last.lat.toFixed(6)}, ${t.last.lng.toFixed(6)} · GPS recorded ${new Date(t.last.recorded_at).toLocaleTimeString()}`
-                  : "Waiting for the sharing phone’s GPS"}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                Heart rate and danger detection unavailable: this phone cannot reliably measure
-                pulse or assess safety.
-              </p>
-              {t.error && (
-                <div className="drawer-error" role="status">
-                  {t.error}
-                </div>
-              )}
-            </section>
-          )}
-        </section>
-      ) : (
-        <>
-          {header}
-          <main className={"radar-screen" + (t.active ? " tracking" : "")}>
-            <div className="eyebrow">
-              {t.viewer ? "LIVE VIEWING" : t.demo ? "SOWETO DEMO" : "YOUR JOURNEY. YOUR CIRCLE."}
-            </div>
-            <h2 className="radar-heading">Always within reach.</h2>
-            <p className="radar-caption">
-              {t.active
-                ? "Your journey is connected. Every step, in real time."
-                : "Wherever the road leads, let your people know."}
-            </p>
-            <div className="radar">
-              <div className="radar-inner" />
-              <div className="radar-axis horizontal" />
-              <div className="radar-axis vertical" />
-              <div className="radar-pulse" />
-              <span className="radar-compass n">N</span>
-              <span className="radar-compass s">S</span>
-              <span className="radar-compass e">E</span>
-              <span className="radar-compass w">W</span>
-              <Shield className="radar-shield" />
-              <div className="speed-value">{speed.toFixed(1)}</div>
-              <div className="speed-unit">KILOMETRES / HOUR</div>
-              <div className="mode-label">
-                <ModeIcon mode={mode} />
-                {mode}
-              </div>
-            </div>
-            <div className="coordinates">
-              <div>
-                LAT <span>{t.last ? t.last.lat.toFixed(6) : "— — . — — — — — —"}</span>
-              </div>
-              <div className="coordinate-divider" />
-              <div>
-                LNG <span>{t.last ? t.last.lng.toFixed(6) : "— — . — — — — — —"}</span>
-              </div>
-            </div>
-            <div className="control-deck">
-              {viewToggle}
-              {(t.session || t.active || arrived) && tripActions}
-              <div className="metric-grid">
-                <Metric
-                  icon={<ModeIcon mode={mode} />}
-                  label="Travel mode"
-                  value={mode}
-                  note={t.active ? "Estimated from GPS speed" : "Awaiting movement"}
-                />
-                <Metric
-                  icon={<Signal />}
-                  label="GPS accuracy"
-                  value={t.last ? "±" + Math.round(t.last.accuracy) : "—"}
-                  unit="m"
-                  note={t.last ? "High-accuracy GPS" : "Awaiting signal"}
-                  good={!!t.last}
-                />
-                <Metric
-                  icon={<Battery />}
-                  label="Phone battery"
-                  value={battery ?? "—"}
-                  unit="%"
-                  note={battery === null ? "Not available" : "Device connected"}
-                  good={battery !== null}
-                />
-              </div>
-              <div className="deck-actions">
-                <Button
-                  className="royal-button"
-                  disabled={t.busy}
-                  onClick={() => {
-                    if (t.active || t.viewer || t.points.length) setMapView(true);
-                    else setProfileOpen(true);
-                  }}
-                >
-                  {t.active || t.viewer || t.points.length ? <Map /> : <Navigation />}
-                  {t.busy
-                    ? "Connecting…"
-                    : t.active || t.viewer || t.points.length
-                      ? "Open Live Map"
-                      : "Start Live Tracking"}
-                  <ArrowUpRight className="ml-auto" />
-                </Button>
-              </div>
-              <div className="deck-actions">
-                <ContactControls />
-              </div>
-              <p className="privacy-line">
-                <ShieldCheck />
-                Only shared with your link · Automatically expires in 8 hours
-              </p>
-            </div>
-            {t.error && (
-              <div className="feedback" role="alert">
-                {t.error}
+            {mapView && (
+              <div className="inline-live-map">
+                <ClientOnly fallback={<div className="live-map" />}>
+                  <Suspense fallback={<div className="live-map" />}>
+                    <LiveMap points={t.points} follow onUnavailable={mapUnavailable} />
+                  </Suspense>
+                </ClientOnly>
               </div>
             )}
-          </main>
-          <footer className="app-footer">
-            <div>
-              <span className="footer-brand">SIYATHOLAKALA</span>
-              <span className="footer-meta"> &nbsp; · &nbsp; We can be found.</span>
+            {tripHealth}
+            {(t.session || t.active || arrived) && tripActions}
+            {!t.active && !t.session && !t.viewer && (
+              <label className="duration-control">
+                Session duration
+                <select
+                  aria-label="Session duration"
+                  value={duration}
+                  onChange={(e) => setDuration(Number(e.target.value))}
+                >
+                  <option value={1}>1 Hour</option>
+                  <option value={4}>4 Hours</option>
+                  <option value={8}>8 Hours</option>
+                </select>
+              </label>
+            )}
+            <div className="metric-grid">
+              <Metric
+                icon={<ModeIcon mode={mode} />}
+                label="Travel mode"
+                value={mode}
+                note={t.active ? "Estimated from GPS speed" : "Awaiting movement"}
+              />
+              <Metric
+                icon={<Signal />}
+                label="GPS accuracy"
+                value={t.last ? "±" + Math.round(t.last.accuracy) : "—"}
+                unit="m"
+                note={t.last ? "High-accuracy GPS" : "Awaiting signal"}
+                good={!!t.last}
+              />
+              <Metric
+                icon={<Battery />}
+                label="Phone battery"
+                value={battery ?? "—"}
+                unit="%"
+                note={battery === null ? "Not available" : "Device connected"}
+                good={battery !== null}
+              />
             </div>
-            <InstallControl />
-            <div className="footer-meta">ROOTED IN HERITAGE. CONNECTED BY TECHNOLOGY.</div>
-          </footer>
-        </>
-      )}
+            <Metric
+              icon={<Navigation />}
+              label="Compass heading"
+              value={heading === null ? "—" : Math.round(heading)}
+              unit="°"
+              note="Estimated from GPS movement"
+            />
+            <div className="deck-actions">
+              <Button
+                className="royal-button"
+                disabled={t.busy}
+                onClick={() => {
+                  if (t.active || t.viewer || t.points.length) setMapView(true);
+                  else setProfileOpen(true);
+                }}
+              >
+                {t.active || t.viewer || t.points.length ? <Map /> : <Navigation />}
+                {t.busy
+                  ? "Connecting…"
+                  : t.active || t.viewer || t.points.length
+                    ? "Open Live Map"
+                    : "Start Live Tracking"}
+                <ArrowUpRight className="ml-auto" />
+              </Button>
+            </div>
+            <div className="deck-actions">
+              <ContactControls />
+            </div>
+            <p className="privacy-line">
+              <ShieldCheck />
+              Only shared with your link · Automatically expires after your chosen duration
+            </p>
+          </div>
+          {t.error && (
+            <div className="feedback" role="alert">
+              {t.error}
+            </div>
+          )}
+        </main>
+        <footer className="app-footer">
+          <div>
+            <span className="footer-brand">SIYATHOLAKALA</span>
+            <span className="footer-meta"> &nbsp; · &nbsp; We can be found.</span>
+          </div>
+          <InstallControl />
+          <div className="footer-meta">ROOTED IN HERITAGE. CONNECTED BY TECHNOLOGY.</div>
+        </footer>
+      </div>
     </>
   );
 }

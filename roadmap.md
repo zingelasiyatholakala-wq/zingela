@@ -27,3 +27,9 @@
 - [x] Add confirmed end-trip and safe-arrival WhatsApp action
 - [x] Add optional light MapLibre map, accuracy area, trail and recenter
 - [x] Verify trip flow, mobile layout and tests
+
+# Timed trips and manual SOS
+- [ ] Add secure custom expiry and shared SOS state
+- [ ] Switch to Leaflet with inline map, accuracy and breadcrumbs
+- [ ] Add duration selection, connection age, heading and hold-to-SOS controls
+- [ ] Verify custom durations, SOS safety, wake lock and mobile layout

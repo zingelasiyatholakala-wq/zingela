@@ -1,7 +1,7 @@
 @import "tailwindcss" source(none);
 @import "tw-animate-css";
 @import "leaflet/dist/leaflet.css";
-@import "maplibre-gl/dist/maplibre-gl.css";
+@import "leaflet/dist/leaflet.css";
 @source "../src";
 @custom-variant dark (&:is(.dark *));
 @theme inline {
@@ -1373,5 +1373,98 @@
   }
   .map-navigation .view-toggle button {
     padding-inline: 7px;
+  }
+}
+
+/* Inline street map keeps all metrics readable without covering the map. */
+.inline-live-map {
+  position: relative;
+  height: 300px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  margin: 12px 0;
+  isolation: isolate;
+}
+.inline-live-map .live-map {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+}
+.inline-live-map .map-recenter {
+  z-index: 1000;
+  bottom: 32px;
+  right: 12px;
+}
+.leaflet-container {
+  background: #f2f0eb;
+  font-family: var(--font-sans);
+}
+.leaflet-control-attribution {
+  color: #333;
+}
+.leaflet-container .live-position-pin {
+  background: var(--success);
+}
+.duration-control {
+  display: grid;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+  margin: 10px 0;
+}
+.duration-control select {
+  background: var(--card);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+}
+.trip-health {
+  font-size: 11px;
+  color: var(--muted-foreground);
+  margin: 8px 0;
+  line-height: 1.7;
+}
+.sos-hold {
+  background: var(--destructive);
+  color: var(--destructive-foreground);
+  touch-action: none;
+  user-select: none;
+}
+.sos-hold.holding {
+  outline: 3px solid var(--destructive);
+  outline-offset: 3px;
+}
+.sos-panel {
+  padding: 12px;
+  border: 1px solid var(--destructive);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--destructive) 12%, var(--card));
+  display: grid;
+  gap: 8px;
+}
+.sos-panel strong {
+  color: var(--destructive);
+}
+.sos-emergency .connection {
+  border-color: var(--destructive);
+  color: var(--destructive);
+}
+.sos-emergency .status-dot {
+  background: var(--destructive);
+}
+.sos-emergency .control-deck {
+  border-color: var(--destructive);
+}
+@media (max-width: 640px) {
+  .inline-live-map {
+    height: 260px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-position-pin::after {
+    animation: none;
   }
 }

@@ -36,7 +36,7 @@ use the editor.
 - Keep browser GPS and device APIs inside the tracking hook effects; SSR must never evaluate browser globals.
 - Keep session capabilities in database RPCs: the viewing UUID reads one active session, while the separate device token controls writes and stop; direct table access stays locked to prevent enumeration.
 - Broadcast coordinate-free route-change notifications on per-session topics and fetch through capability-checked RPCs; expiry remains enforced on every read/write.
-- Lazy-load MapLibre behind ClientOnly only when Live Map is selected, set its Vite worker URL, and use the light OpenFreeMap Positron style; Telemetry stays the default and fallback to avoid unnecessary map downloads.
+- Lazy-load Leaflet behind ClientOnly only when Live Map is selected and use OpenStreetMap street tiles; the inline map never covers telemetry and Telemetry remains the low-data fallback.
 - Keep phone installation manifest-only with user-approved browser prompts; no service worker is needed for home-screen support.
 - Treat phone/email contact fields as consent invitation addresses, never as location lookup credentials; accept only session viewing links for remote GPS.
 
@@ -46,3 +46,6 @@ use the editor.
 - Store viewer registrations only in browser storage with validated viewing links; contact and IMEI references never authorize GPS access.
 
 - Build outgoing trip links from the viewing capability only, and show safe-arrival sharing only after the stop RPC confirms revocation; device tokens must never enter outgoing messages.
+
+- Enforce custom durations in the creation RPC and SOS writes with the device capability; viewers read SOS only for active sessions.
+- Keep the cancellable two-second SOS hold in SosControl; WhatsApp messages require a GPS fix and never imply automatic emergency dispatch.

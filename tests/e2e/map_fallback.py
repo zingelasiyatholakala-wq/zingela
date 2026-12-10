@@ -1,16 +1,18 @@
 import asyncio
-from playwright.async_api import async_playwright
+from pathlib import Path
+from playwright.async_api import async_playwright,expect
 async def main():
  async with async_playwright() as p:
   b=await p.chromium.launch(headless=True);c=await b.new_context(viewport={'width':320,'height':740});page=await c.new_page()
-  await page.route('https://tiles.openfreemap.org/styles/positron',lambda r:r.abort())
-  await page.goto('http://localhost:8080',wait_until='domcontentloaded')
-  await page.get_by_role('button',name='Live Map',exact=True).click()
-  await page.get_by_text('Map unavailable. Your live telemetry is still available.',exact=True).wait_for(timeout=30000)
-  assert await page.get_by_role('button',name='Telemetry',exact=True).get_attribute('aria-pressed')=='true'
-  assert await page.locator('.maplibregl-canvas').count()==0
-  assert not await page.evaluate('document.documentElement.scrollWidth>innerWidth')
-  await page.screenshot(path='/tmp/browser/live-trip/fallback-phone.png')
-  print('PASS: unavailable map returns to Telemetry; 320px phone has no overflow')
-  await b.close()
+  try:
+   await page.route('https://tile.openstreetmap.org/**',lambda r:r.abort())
+   await page.goto('http://localhost:8080',wait_until='domcontentloaded')
+   await page.get_by_role('button',name='Live Map',exact=True).click()
+   await expect(page.get_by_text('Map unavailable. Your live telemetry is still available.',exact=True)).to_be_visible()
+   await expect(page.get_by_role('button',name='Telemetry',exact=True)).to_have_attribute('aria-pressed','true')
+   await expect(page.get_by_role('region',name='Live GPS map',exact=True)).to_have_count(0)
+   assert not await page.evaluate('document.documentElement.scrollWidth>innerWidth')
+   print('PASS: unavailable tiles return to Telemetry without phone overflow')
+  except Exception: print(await page.locator('body').aria_snapshot());raise
+  finally: await b.close()
 asyncio.run(main())

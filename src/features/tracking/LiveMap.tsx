@@ -1,11 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import * as maplibregl from "maplibre-gl";
-import type { GeoJSONSource } from "maplibre-gl";
-import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
+import * as L from "leaflet";
 import { LocateFixed } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Point } from "./model";
-import { accuracyRing } from "./trip";
 
 export default function LiveMap({
   points,
@@ -17,125 +14,84 @@ export default function LiveMap({
   onUnavailable: () => void;
 }) {
   const container = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<maplibregl.Map | null>(null);
-  const markerRef = useRef<maplibregl.Marker | null>(null);
+  const mapRef = useRef<L.Map | null>(null);
+  const marker = useRef<L.Marker | null>(null);
+  const circle = useRef<L.Circle | null>(null);
+  const trail = useRef<L.Polyline | null>(null);
   const latest = useRef(points);
   latest.current = points;
-  const [ready, setReady] = useState(false);
-  const [panned, setPanned] = useState(false);
   const pannedRef = useRef(false);
-
+  const [panned, setPanned] = useState(false);
+  const [ready, setReady] = useState(false);
   useEffect(() => {
     if (!container.current) return;
-    let map: maplibregl.Map;
-    try {
-      maplibregl.setWorkerUrl(workerUrl);
-      const last = latest.current.at(-1);
-      map = new maplibregl.Map({
-        container: container.current,
-        style: "https://tiles.openfreemap.org/styles/positron",
-        center: last ? [last.lng, last.lat] : [27.915, -26.237],
-        zoom: 16,
-        attributionControl: { compact: true },
-      });
-    } catch {
-      onUnavailable();
-      return;
-    }
+    const last = latest.current.at(-1);
+    const map = L.map(container.current, {
+      scrollWheelZoom: true,
+      zoomSnap: 0.25,
+      wheelPxPerZoomLevel: 120,
+    }).setView(last ? [last.lat, last.lng] : [-26.237, 27.915], 16);
     mapRef.current = map;
-    const timer = setTimeout(() => {
-      if (!map.isStyleLoaded()) onUnavailable();
-    }, 20000);
-    map.on("load", () => {
-      clearTimeout(timer);
-      const theme = getComputedStyle(document.documentElement);
-      const primary = theme.getPropertyValue("--primary").trim();
-      const success = theme.getPropertyValue("--success").trim();
-      // Convert semantic CSS colors for MapLibre's paint parser.
-      const canvas = document.createElement("canvas");
-      const context = canvas.getContext("2d");
-      const color = (token: string) => {
-        if (!context) return token;
-        context.fillStyle = token;
-        context.fillRect(0, 0, 1, 1);
-        const channels = context.getImageData(0, 0, 1, 1).data;
-        return `rgb(${channels[0]}, ${channels[1]}, ${channels[2]})`;
-      };
-      map.addSource("trip", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-      map.addSource("accuracy", {
-        type: "geojson",
-        data: { type: "FeatureCollection", features: [] },
-      });
-      map.addLayer({
-        id: "accuracy-fill",
-        type: "fill",
-        source: "accuracy",
-        paint: { "fill-color": color(success), "fill-opacity": 0.14 },
-      });
-      map.addLayer({
-        id: "accuracy-outline",
-        type: "line",
-        source: "accuracy",
-        paint: { "line-color": color(success), "line-opacity": 0.5, "line-width": 1 },
-      });
-      map.addLayer({
-        id: "trip-trail",
-        type: "line",
-        source: "trip",
-        layout: { "line-join": "round", "line-cap": "round" },
-        paint: { "line-color": color(primary), "line-width": 4 },
-      });
-      const pin = document.createElement("div");
-      pin.className = "live-position-pin";
-      pin.setAttribute("aria-label", "Current GPS position");
-      markerRef.current = new maplibregl.Marker({ element: pin });
-      setReady(true);
-    });
-    map.on("dragstart", () => {
-      pannedRef.current = true;
-      setPanned(true);
-    });
-    map.on("zoomstart", (event) => {
-      if (event.originalEvent) {
-        pannedRef.current = true;
-        setPanned(true);
+    const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution:
+        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    }).addTo(map);
+    const timer = setTimeout(onUnavailable, 20000);
+    tiles.once("load", () => clearTimeout(timer));
+    let failed = 0;
+    tiles.on("tileerror", () => {
+      if (++failed >= 4) {
+        clearTimeout(timer);
+        onUnavailable();
       }
     });
-    const observer = new ResizeObserver(() => map.resize());
-    observer.observe(container.current);
+    const theme = getComputedStyle(document.documentElement);
+    trail.current = L.polyline([], {
+      color: theme.getPropertyValue("--primary").trim(),
+      weight: 4,
+    }).addTo(map);
+    circle.current = L.circle([0, 0], {
+      radius: 0,
+      color: theme.getPropertyValue("--success").trim(),
+      fillOpacity: 0.14,
+      weight: 1,
+    });
+    marker.current = L.marker([0, 0], {
+      icon: L.divIcon({ className: "live-position-pin", iconSize: [20, 20], iconAnchor: [10, 10] }),
+    });
+    const pan = () => {
+      pannedRef.current = true;
+      setPanned(true);
+    };
+    map.on("dragstart", pan);
+    const userZoom = () => pan();
+    container.current.addEventListener("wheel", userZoom, { passive: true });
+    const element = container.current;
+    const observer = new ResizeObserver(() => map.invalidateSize());
+    observer.observe(element);
+    setReady(true);
     return () => {
       clearTimeout(timer);
       observer.disconnect();
-      markerRef.current?.remove();
-      markerRef.current = null;
-      mapRef.current = null;
+      element.removeEventListener("wheel", userZoom);
       map.remove();
+      mapRef.current = null;
     };
   }, [onUnavailable]);
-
   useEffect(() => {
-    const map = mapRef.current;
-    const last = points.at(-1);
-    if (!ready || !map || !last) return;
-    const recent = points.slice(-500).map((p) => [p.lng, p.lat]);
-    if (recent.length === 1) recent.push([last.lng, last.lat]);
-    (map.getSource("trip") as GeoJSONSource).setData({
-      type: "Feature",
-      properties: {},
-      geometry: { type: "LineString", coordinates: recent },
-    });
-    (map.getSource("accuracy") as GeoJSONSource).setData({
-      type: "Feature",
-      properties: {},
-      geometry: { type: "Polygon", coordinates: [accuracyRing(last)] },
-    });
-    markerRef.current?.setLngLat([last.lng, last.lat]).addTo(map);
-    if (follow && !pannedRef.current) map.easeTo({ center: [last.lng, last.lat], duration: 500 });
+    const last = points.at(-1),
+      map = mapRef.current;
+    if (!last || !map || !ready) return;
+    const coords: L.LatLngTuple = [last.lat, last.lng];
+    marker.current?.setLatLng(coords).addTo(map);
+    circle.current?.setLatLng(coords).setRadius(Math.max(0, last.accuracy)).addTo(map);
+    trail.current?.setLatLngs(points.slice(-500).map((p) => [p.lat, p.lng] as L.LatLngTuple));
+    if (follow && !pannedRef.current) map.panTo(coords, { animate: false });
   }, [points, follow, ready]);
-
   return (
     <>
-      <div ref={container} className="live-map" aria-label="Live GPS map" />
+      <div ref={container} className="live-map" role="region" aria-label="Live GPS map" />
       {panned && points.length > 0 && (
         <Button
           variant="secondary"
@@ -145,11 +101,11 @@ export default function LiveMap({
             if (!last) return;
             pannedRef.current = false;
             setPanned(false);
-            mapRef.current?.easeTo({ center: [last.lng, last.lat], duration: 500 });
+            mapRef.current?.panTo([last.lat, last.lng]);
           }}
         >
           <LocateFixed />
-          Recenter
+          Re-center
         </Button>
       )}
     </>
